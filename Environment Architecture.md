@@ -50,9 +50,11 @@ Jenkins гибкий, но операционно тяжелый: плагины
 
 Для запуска приложения и вспомогательных сервисов нужен простой слой деплоя.
 
-Рекомендуемый подход: `Docker Compose` + `systemd`.
+Рекомендуемый подход: `Docker Compose` с Docker restart policy.
 
-Docker Compose описывает сервисы приложения в одном файле: backend, frontend, worker, PostgreSQL, reverse proxy, возможно Redis. `systemd` отвечает за автозапуск этого набора после перезагрузки ноутбука.
+Docker Compose описывает сервисы приложения в одном файле: backend, frontend, worker, PostgreSQL, reverse proxy, возможно Redis. Docker daemon запускается через `docker.service`, а постоянные контейнеры используют `restart: unless-stopped`. Отдельный systemd unit поверх Compose нужен только при дополнительной логике запуска; не следует дублировать им restart policy без необходимости.
+
+Актуальные назначения host- и container-портов собраны в [реестре инфраструктурных портов](Ports.md).
 
 Почему не Kubernetes на старте:
 

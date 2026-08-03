@@ -204,12 +204,12 @@ journalctl --disk-usage
 **Рекомендуемые значения:**
 
 ```ini
-SystemMaxUse=1G
+SystemMaxUse=3G
 RuntimeMaxUse=256M
-MaxRetentionSec=1month
+MaxRetentionSec=75days
 ```
 
-**Ожидаемый результат:** journal не сможет бесконечно съесть диск.
+**Ожидаемый результат:** journal хранит до ~2.5 месяцев логов, но не больше ~3 GB на диске.
 
 ## 15. Базовая проверка после перезагрузки
 
