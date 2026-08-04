@@ -10,9 +10,12 @@
 |---|---:|---:|---|---|---|
 | Fedora SSH | `22/tcp` | — | LAN; в будущем LAN/VPN | действует | Администрирование сервера |
 | Forgejo Web | `192.168.100.220:3000/tcp` | `3000/tcp` | LAN | зарезервирован | Web UI Forgejo |
-| Forgejo SSH | `192.168.100.220:2222/tcp` | `22/tcp` | LAN | зарезервирован | Git over SSH |
+| Forgejo SSH | `192.168.100.220:2222/tcp` | `22/tcp` | LAN | зарезервирован | Git over SSH; URL из Forgejo используется без изменений |
+| Jenkins Web | `192.168.100.220:8080/tcp` | `8080/tcp` | LAN; позднее через Caddy | зарезервирован | Web UI, webhook endpoint и HTTP/WebSocket-связь с agent |
 | postgres-main | `192.168.100.220:15432/tcp` | `5432/tcp` | LAN | действует | pgAdmin и другие внешние клиенты PostgreSQL |
 | postgres-main | не публикуется отдельно | `postgres-main:5432` | Docker-сеть `infrastructure` | действует | Forgejo и другие контейнеры |
+
+Для Forgejo клиентский SSH URL имеет вид `ssh://git@192.168.100.220:2222/OWNER/REPOSITORY.git`. Он копируется из интерфейса Forgejo без замены IP на локальный alias. Выбор отдельного ключа для пользователя `git` настраивается по инструкции [Forgejo](preparation/1-git-repository/Forgejo.md).
 
 ## Уже занято вне текущих инструкций
 
@@ -33,8 +36,7 @@
 |---|---:|---|
 | Caddy HTTP | `80/tcp` | план |
 | Caddy HTTPS | `443/tcp` | план |
-| Woodpecker Web | `8000/tcp` | архитектурный пример, не утверждён |
-| Business Metrics Workspace | `8080/tcp` | архитектурный пример, не утверждён |
+| Pet project web | `18080/tcp` | архитектурный пример, не утверждён |
 | Plane | `3001/tcp` | архитектурный пример, не утверждён |
 
 После внедрения Caddy прямой LAN-доступ к web-портам приложений может быть закрыт. В таком случае в разделе утверждённых назначений останутся `80/443` для Caddy, а внутренние порты сервисов будут доступны только через Docker-сети.
@@ -52,6 +54,7 @@
 ## Связанные инструкции
 
 - [Fedora: первоначальная настройка](preparation/0-server-initial/Fedora%20commands.md)
-- [postgres-main](0-server-initial/Postgres-main.md)
-- [Forgejo](1-git-repository/Forgejo.md)
+- [postgres-main](preparation/0-server-initial/Postgres-main.md)
+- [Forgejo](preparation/1-git-repository/Forgejo.md)
+- [Jenkins](preparation/2-jenkins/Jenkins.md)
 - [Reverse proxy](Reverse-proxy.md)

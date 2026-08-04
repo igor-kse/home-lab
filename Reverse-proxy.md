@@ -2,7 +2,7 @@
 
 ## 1. Назначение документа
 
-Этот документ фиксирует выжимку по reverse proxy для локальной инфраструктуры `Business Metrics Workspace`.
+Этот документ фиксирует выжимку по reverse proxy для локальной инфраструктуры личных pet-проектов.
 
 Главные вопросы:
 
@@ -21,8 +21,8 @@ Reverse proxy - это входная дверь к нескольким сер�
 
 ```text
 Forgejo      -> http://server:3000
-Woodpecker   -> http://server:8000
-App          -> http://server:8080
+Jenkins      -> http://server:8080
+Pet project  -> http://server:18080
 Plane        -> http://server:3001
 ```
 
@@ -40,8 +40,9 @@ Plane        -> http://server:3001
 
 ```text
 git.local      -> Forgejo
-ci.local       -> Woodpecker
-app.local      -> Business Metrics Workspace
+ci.local       -> Jenkins
+app1.local     -> pet project 1
+app2.local     -> pet project 2
 tracker.local  -> Plane
 ```
 
@@ -49,8 +50,9 @@ tracker.local  -> Plane
 
 ```text
 git.example.com      -> Forgejo
-ci.example.com       -> Woodpecker
-app.example.com      -> Business Metrics Workspace
+ci.example.com       -> Jenkins
+app1.example.com     -> pet project 1
+app2.example.com     -> pet project 2
 tracker.example.com  -> Plane
 ```
 
@@ -62,7 +64,7 @@ Caddy нужен для:
 
 - маршрутизации HTTP/HTTPS-запросов к нужным сервисам;
 - единой точки входа вместо набора портов;
-- нормальных имен вместо `192.168.1.50:3000`;
+- нормальных имен вместо `192.168.100.220:3000`;
 - автоматического HTTPS для настоящих доменов;
 - изоляции сервисов внутри Docker-сети;
 - простого и читаемого конфига.
@@ -75,11 +77,11 @@ git.local {
 }
 
 ci.local {
-    reverse_proxy woodpecker-server:8000
+    reverse_proxy jenkins:8080
 }
 
-app.local {
-    reverse_proxy app:8080
+app1.local {
+    reverse_proxy project1:8080
 }
 ```
 
@@ -97,13 +99,13 @@ Caddy может работать полностью локально.
 Browser / рабочая машина
   |
   v
-http://app.local
+http://app1.local
   |
   v
 Caddy на ноутбуке
   |
   v
-app container
+project container
 ```
 
 Примеры локальных адресов:
@@ -111,7 +113,7 @@ app container
 ```text
 http://git.local
 http://ci.local
-http://app.local
+http://app1.local
 http://tracker.local
 ```
 
@@ -166,8 +168,8 @@ VPS with public IP
 Home laptop server
   |
   ├─ Forgejo
-  ├─ Woodpecker
-  ├─ App
+  ├─ Jenkins
+  ├─ pet projects
   └─ Plane
 ```
 
@@ -197,10 +199,10 @@ Laptop:
 Поток запроса:
 
 ```text
-https://app.example.com
+https://app1.example.com
   -> VPS Caddy
   -> WireGuard tunnel
-  -> laptop:app
+  -> laptop:app1
 ```
 
 Логическая схема:
@@ -218,7 +220,7 @@ WireGuard tunnel
 Laptop Caddy or direct Docker service
   |
   v
-Business Metrics Workspace
+Pet project
 ```
 
 В этой архитектуре:
@@ -383,7 +385,7 @@ Disk: 5-10 GB система + логи
 Можно публиковать:
 
 ```text
-app.example.com
+app1.example.com
 ```
 
 Осторожно публиковать:
@@ -420,7 +422,7 @@ admin panels
 ```text
 PostgreSQL
 Docker socket
-Woodpecker agent
+Jenkins agents/executors
 internal service ports
 metrics endpoints without auth
 ```
@@ -436,7 +438,7 @@ VPS Caddy сразу проксирует в конкретные сервисы
 Пример:
 
 ```text
-app.example.com {
+app1.example.com {
     reverse_proxy 10.8.0.2:8080
 }
 
@@ -496,9 +498,9 @@ Host
 Приложению может понадобиться знать внешний URL:
 
 ```text
-APP_PUBLIC_URL=https://app.example.com
+APP_PUBLIC_URL=https://app1.example.com
 FORGEJO_ROOT_URL=https://git.example.com
-WOODPECKER_HOST=https://ci.example.com
+JENKINS_URL=https://ci.example.com
 ```
 
 Если этого не настроить, сервис может генерировать ссылки на внутренний порт или HTTP вместо HTTPS.
@@ -512,7 +514,7 @@ WOODPECKER_HOST=https://ci.example.com
 ```text
 git.local
 ci.local
-app.local
+app1.local
 tracker.local
 ```
 
@@ -525,7 +527,7 @@ tracker.local
 Проверить, что с рабочей станции открывается:
 
 ```text
-http://app.local
+http://app1.local
 http://git.local
 ```
 
@@ -560,7 +562,7 @@ fail2ban
 DNS:
 
 ```text
-app.example.com -> VPS public IP
+app1.example.com -> VPS public IP
 git.example.com -> VPS public IP
 ```
 
@@ -571,19 +573,20 @@ Caddy на VPS получит HTTPS-сертификаты, если домен 
 Первым наружу выставить только приложение:
 
 ```text
-app.example.com
+app1.example.com
 ```
 
 Forgejo, CI и tracker оставить локально или только через VPN, пока не появится причина публиковать их.
 
 ## 14. Минимальный целевой вариант
 
-Для текущего проекта достаточно такой логики:
+Для текущей локальной платформы pet-проектов достаточно такой логики:
 
 ```text
 Local only:
   Laptop Caddy
-  app.local
+  app1.local
+  app2.local
   git.local
   ci.local
 
@@ -591,7 +594,7 @@ External later:
   Small VPS
   WireGuard tunnel
   VPS Caddy
-  app.example.com
+  app1.example.com
 ```
 
 VPS нужен не как место для вычислений, а как публичная дверь.
@@ -603,8 +606,8 @@ data
 PostgreSQL
 Forgejo
 CI
-application
-analytics
+pet projects
+project data
 ```
 
 ## 15. Короткий вывод
@@ -632,7 +635,7 @@ VPS + WireGuard + Caddy
 
 ```text
 1. Поднять Caddy локально
-2. Настроить app.local / git.local / ci.local
+2. Настроить app1.local / git.local / ci.local
 3. Оставить все в локальной сети
 4. Позже добавить VPS + WireGuard, если понадобится внешний доступ
 ```

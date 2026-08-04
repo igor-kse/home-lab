@@ -37,7 +37,7 @@ Docker network: infrastructure
 
 > Все команды выполняются на Fedora-сервере через SSH. Docker используется через `sudo`.
 
-Сводная таблица host- и container-портов: [реестр инфраструктурных портов](../Ports.md).
+Сводная таблица host- и container-портов: [реестр инфраструктурных портов](../../Ports.md).
 
 ---
 
@@ -81,7 +81,7 @@ sudo ss -lntp | grep ':15432\b' || true
 ip -br -4 addr
 ```
 
-Нужен адрес интерфейса домашней сети, например `192.168.1.50`. Не использовать `127.0.0.1`, адрес Docker-сети или временный VPN-адрес. Желательно закрепить адрес за ноутбуком через DHCP reservation на роутере.
+Нужен адрес интерфейса домашней сети. Для текущего сервера это `192.168.100.220`. Не использовать `127.0.0.1`, адрес Docker-сети или временный VPN-адрес. Желательно закрепить адрес за ноутбуком через DHCP reservation на роутере.
 
 Ожидается:
 
@@ -184,7 +184,7 @@ sudoedit /srv/postgres-main/.env
 Вставить, заменив IP на фактический LAN IP ноутбука:
 
 ```dotenv
-POSTGRES_HOST=192.168.1.50
+POSTGRES_HOST=192.168.100.220
 POSTGRES_PORT=15432
 ```
 
@@ -467,7 +467,7 @@ sudo docker port postgres-main
 Ожидается строка вида:
 
 ```text
-5432/tcp -> 192.168.1.50:15432
+5432/tcp -> 192.168.100.220:15432
 ```
 
 IP должен совпадать с `POSTGRES_HOST`. Публикации на `0.0.0.0` быть не должно.
@@ -491,7 +491,7 @@ sudo docker run --rm --network infrastructure postgres:17 pg_isready -h postgres
 На рабочем компьютере с Windows выполнить, заменив IP на значение `POSTGRES_HOST`:
 
 ```powershell
-Test-NetConnection 192.168.1.50 -Port 15432
+Test-NetConnection 192.168.100.220 -Port 15432
 ```
 
 Ожидается `TcpTestSucceeded : True`.
@@ -525,7 +525,7 @@ sudo firewall-cmd --zone=FedoraWorkstation --list-ports
 В pgAdmin использовать:
 
 ```text
-Host:             значение POSTGRES_HOST, например 192.168.1.50
+Host:             значение POSTGRES_HOST: 192.168.100.220
 Port:             15432
 Maintenance DB:   postgres
 Username:         postgres

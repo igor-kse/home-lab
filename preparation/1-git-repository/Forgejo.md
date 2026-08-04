@@ -7,7 +7,7 @@
 ```text
 Рабочий компьютер
   |-- HTTP: http://192.168.100.220:3000
-  `-- SSH:  git@elitebook-forgejo
+  `-- SSH:  ssh://git@192.168.100.220:2222
              |
              v
           Forgejo 15 LTS
@@ -627,9 +627,15 @@ Settings -> SSH / GPG Keys -> Add Key
 
 Копировать можно только файл с расширением `.pub`. Содержимое приватного файла `id_ed25519_forgejo` никому не отправлять и в Forgejo не вставлять.
 
-### 10.3. Настроить отдельный SSH alias
+### 10.3. Настроить выбор ключа для IP Forgejo
 
-Forgejo использует тот же IP сервера, что и административный SSH, но другой порт и пользователя. Чтобы отдельный ключ Forgejo выбирался автоматически и не мешал команде `ssh engineer@192.168.100.220`, создать SSH alias.
+Forgejo показывает полный стандартный SSH URI, потому что Git-over-SSH работает на нестандартном порте `2222`:
+
+```text
+ssh://git@192.168.100.220:2222/OWNER/REPOSITORY.git
+```
+
+Чтобы URL из web-интерфейса можно было копировать без изменений, настроить выбор отдельного ключа по сочетанию IP `192.168.100.220` и SSH-пользователя `git`. Административное подключение `engineer@192.168.100.220:22` под это правило не попадёт.
 
 На Windows сначала создать файл с точным именем `config` без расширения, если его ещё нет:
 
@@ -651,18 +657,17 @@ notepad $sshConfig
 
 На Linux/macOS используется файл `~/.ssh/config`.
 
-Добавить, заменив IP:
+Добавить этот блок ближе к началу файла, до общих правил `Host *`, если они существуют:
 
 ```sshconfig
-Host elitebook-forgejo
-    HostName 192.168.100.220
-    User git
-    Port 2222
+Match host 192.168.100.220 user git
     IdentityFile ~/.ssh/id_ed25519_forgejo
     IdentitiesOnly yes
+
+Match all
 ```
 
-Не использовать для этого блока `Host 192.168.100.220`: такой блок также перехватит обычный административный SSH на тот же IP. Alias `elitebook-forgejo` разделяет два назначения.
+`Match all` завершает условный блок. Не заменять эту конструкцию простым `Host 192.168.100.220` с `IdentitiesOnly yes`: такое правило также затронет административный SSH под пользователем `engineer`.
 
 На Windows проверить точное имя файла:
 
@@ -676,20 +681,20 @@ Get-ChildItem "$env:USERPROFILE\.ssh\config*" | Select-Object Name, FullName
 Rename-Item "$env:USERPROFILE\.ssh\config.txt" "config"
 ```
 
-Проверить, что OpenSSH применил alias:
+Проверить конфигурацию именно для Forgejo-подключения:
 
 ```powershell
-ssh -G elitebook-forgejo | Select-String '^(hostname|user|port|identityfile) '
+ssh -G -p 2222 git@192.168.100.220 | Select-String '^(hostname|user|port|identityfile|identitiesonly) '
 ```
 
-В выводе должны быть правильный IP, `user git`, `port 2222` и `identityfile ~/.ssh/id_ed25519_forgejo`.
+В выводе должны быть `hostname 192.168.100.220`, `user git`, `port 2222`, `identityfile ~/.ssh/id_ed25519_forgejo` и `identitiesonly yes`.
 
 ### 10.4. Проверить SSH
 
 На рабочем компьютере:
 
 ```bash
-ssh -T elitebook-forgejo
+ssh -T -p 2222 git@192.168.100.220
 ```
 
 При первом подключении проверить предложенный fingerprint и подтвердить добавление хоста. Успешный ответ Forgejo сообщает, что аутентификация выполнена, но shell-доступ не предоставляется. Это ожидаемо. Пользователь для Git-over-SSH всегда `git`; имя владельца репозитория идёт в пути репозитория.
@@ -699,6 +704,26 @@ ssh -T elitebook-forgejo
 ```bash
 ssh engineer@192.168.100.220
 ```
+
+### 10.5. Один раз настроить Git for Windows
+
+Чтобы Git во всех текущих и будущих репозиториях использовал тот же Windows OpenSSH и файл `%USERPROFILE%\.ssh\config`, выполнить один раз в PowerShell:
+
+```powershell
+$sshPath = (Get-Command ssh).Source.Replace('\', '/')
+```
+
+```powershell
+git config --global core.sshCommand $sshPath
+```
+
+Проверить постоянную глобальную настройку:
+
+```powershell
+git config --global --get core.sshCommand
+```
+
+После этого SSH URL из Forgejo вида `ssh://git@192.168.100.220:2222/OWNER/REPOSITORY.git` должен работать в любом локальном Git-репозитории без alias и без дополнительных `core.sshCommand` в `.git/config`.
 
 ---
 
@@ -741,26 +766,6 @@ git status --short --branch
 
 Для текущего репозитория ожидается ветка `master`. Перед первым push убедиться, что нужные изменения закоммичены; незакоммиченные файлы Git не отправит.
 
-На Windows Git может запускать не тот SSH-клиент, которым успешно выполнялась команда `ssh -T elitebook-forgejo`. Чтобы текущий репозиторий постоянно использовал Windows OpenSSH:
-
-```powershell
-$sshPath = (Get-Command ssh).Source.Replace('\', '/')
-```
-
-```powershell
-git config --local core.sshCommand $sshPath
-```
-
-Проверить сохранённую настройку:
-
-```powershell
-git config --show-origin --get core.sshCommand
-```
-
-Она хранится в `.git/config` и сохраняется после закрытия PowerShell и перезагрузки Windows. При этом применяется только к текущему репозиторию.
-
-Команда `$sshPath = ...` создаёт обычную переменную только текущей PowerShell-сессии. Аналогично `$env:GIT_SSH_COMMAND = $sshPath` является временной диагностической настройкой и исчезает после закрытия окна; постоянно сохранять её в Windows environment не требуется.
-
 Проверить существующие remote:
 
 ```powershell
@@ -770,16 +775,16 @@ git remote -v
 Если remote `forgejo` ещё отсутствует, добавить:
 
 ```powershell
-git remote add forgejo git@elitebook-forgejo:ikopyshev/homelab-platform.git
+git remote add forgejo ssh://git@192.168.100.220:2222/ikopyshev/homelab-platform.git
 ```
 
 Если `forgejo` уже существует, привести URL к правильному значению:
 
 ```powershell
-git remote set-url forgejo git@elitebook-forgejo:ikopyshev/homelab-platform.git
+git remote set-url forgejo ssh://git@192.168.100.220:2222/ikopyshev/homelab-platform.git
 ```
 
-SSH alias работает только в SSH URL. Адрес вида `http://elitebook-forgejo:3000/...` работать не будет без отдельной DNS/hosts-записи.
+Использовать URI из Forgejo целиком. В формате с префиксом `ssh://` после hostname обязательно указывается числовой порт `:2222`, а путь владельца начинается после `/`. Не смешивать его с scp-подобной формой `git@host:owner/repository.git`.
 
 Проверить remote и доступ:
 
@@ -801,26 +806,10 @@ git push -u forgejo master
 
 ### 11.3. Проверить обратное клонирование
 
-Перейти в другую временную папку. На Windows первое клонирование выполняется до появления локального `.git/config`, поэтому передать тот же SSH-клиент однократно:
-
-```powershell
-$sshPath = (Get-Command ssh).Source.Replace('\', '/')
-```
-
-```powershell
-git -c core.sshCommand="$sshPath" clone git@elitebook-forgejo:ikopyshev/homelab-platform.git homelab-platform-clone-check
-```
-
-Закрепить настройку уже внутри клона:
-
-```powershell
-git -C homelab-platform-clone-check config --local core.sshCommand $sshPath
-```
-
-На Linux/macOS или когда Git уже использует нужный OpenSSH достаточно обычной команды:
+Перейти в другую временную папку и скопировать SSH URL из Forgejo без изменений:
 
 ```bash
-git clone git@elitebook-forgejo:ikopyshev/homelab-platform.git homelab-platform-clone-check
+git clone ssh://git@192.168.100.220:2222/ikopyshev/homelab-platform.git homelab-platform-clone-check
 ```
 
 ```bash
@@ -973,7 +962,7 @@ sudo docker compose exec forgejo forgejo --version
 3. Вывод: sudo docker compose ps
 4. Вывод: sudo docker compose exec forgejo forgejo --version
 5. Результат HTTP-проверки: код 200/302/303 или ошибка
-6. Результат: ssh -T elitebook-forgejo
+6. Результат: ssh -T -p 2222 git@192.168.100.220
 7. Push ветки master в ikopyshev/homelab-platform через remote forgejo: успешно / ошибка
 8. Проверка после reboot: успешно / ошибка
 9. Если были ошибки Forgejo: sudo docker compose logs --tail=100 forgejo
