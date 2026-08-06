@@ -12,6 +12,7 @@
 | Forgejo Web | `192.168.100.220:3000/tcp` | `3000/tcp` | LAN | зарезервирован | Web UI Forgejo |
 | Forgejo SSH | `192.168.100.220:2222/tcp` | `22/tcp` | LAN | зарезервирован | Git over SSH; URL из Forgejo используется без изменений |
 | Jenkins Web | `192.168.100.220:8080/tcp` | `8080/tcp` | LAN; позднее через Caddy | зарезервирован | Web UI, webhook endpoint и HTTP/WebSocket-связь с agent |
+| SonarQube Web | `192.168.100.220:9000/tcp` | `9000/tcp` | LAN; позднее через Caddy | зарезервирован | Web UI, API и приём результатов анализа от Jenkins |
 | postgres-main | `192.168.100.220:15432/tcp` | `5432/tcp` | LAN | действует | pgAdmin и другие внешние клиенты PostgreSQL |
 | postgres-main | не публикуется отдельно | `postgres-main:5432` | Docker-сеть `infrastructure` | действует | Forgejo и другие контейнеры |
 
@@ -57,4 +58,5 @@
 - [postgres-main](preparation/0-server-initial/Postgres-main.md)
 - [Forgejo](preparation/1-git-repository/Forgejo.md)
 - [Jenkins](preparation/2-jenkins/Jenkins.md)
+- [SonarQube](preparation/3-sonarqube/SonarQube.md)
 - [Reverse proxy](Reverse-proxy.md)
