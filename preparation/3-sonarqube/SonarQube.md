@@ -573,6 +573,25 @@ SonarQube потребует сразу заменить пароль. Испо�
 
 User token технической непривилегированной учётной записи удобен для нескольких проектов `main/dev`. Когда проектов станет много или появятся другие пользователи, можно перейти на отдельные project analysis tokens и разные Jenkins credentials.
 
+### 11.2. Технический пользователь для агента (read-only)
+
+Отдельная учётная запись, только для чтения отчётов через REST API (Quality Gate, метрики, issues). Не путать с `jenkins-sonar` из 11.1 — тому нужен **Execute Analysis** для запуска сканов, этому нельзя давать ничего, кроме просмотра.
+
+1. **Administration → Security → Users** (тот же путь, что в 11.1, шаг 1).
+2. Создать локального пользователя `agent` с уникальным случайным паролем.
+3. Явных прав на проект скорее всего выдавать не нужно. `Browse` и `See Source Code` показываются на странице проекта (**Project Settings → Permissions**) только для **Private** проектов — если проект **Public**, эти права там не отображаются вообще, потому что любой залогиненный пользователь инстанса и так может просматривать публичный проект и его метрики. Проверить видимость: **Administration → Projects → Management**, бейдж `Public`/`Private` у проекта. Если `Public` — этот шаг пропускается, доступа на чтение через API достаточно от одного факта существования учётки `agent`. Если `Private` — на странице проекта появятся чекбоксы `Browse`/`See Source Code`, отметить только `Browse`. В любом случае не отмечать **Execute Analysis**, **Administer**, **Administer Issues**, **Administer Security Hotspots**, **Administer Architecture** — эти права `agent` не нужны ни при какой видимости проекта.
+4. Войти как `agent`, открыть **My Account → Security**.
+5. Создать user token, например `agent-readonly`.
+6. Токен не хранится в этом репозитории и не коммитится. Его кладут на машине, где работает Claude Code, в `~/.claude/secrets/sonar-readonly.token` (`chmod 600`), либо передают через переменную окружения `SONAR_TOKEN` перед запуском скрипта.
+
+Использование — скрипт [`sonar-report.sh`](sonar-report.sh) в этой же папке:
+
+```bash
+preparation/3-sonarqube/sonar-report.sh notifyme-backend-dev
+```
+
+Печатает статус Quality Gate, ключевые метрики и открытые issues без захода в веб-интерфейс. Подробный разбор для агента — [`NotifyMe-Sonar-Skill.md`](../../projects/NotifyMe-Sonar-Skill.md).
+
 ---
 
 ## 12. Подключить сервер к Jenkins

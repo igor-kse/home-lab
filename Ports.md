@@ -59,4 +59,5 @@
 - [Forgejo](preparation/1-git-repository/Forgejo.md)
 - [Jenkins](preparation/2-jenkins/Jenkins.md)
 - [SonarQube](preparation/3-sonarqube/SonarQube.md)
+- [CI/CD integration](preparation/4-ci-cd-integration/CI-CD-integration.md)
 - [Reverse proxy](Reverse-proxy.md)

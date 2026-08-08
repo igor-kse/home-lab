@@ -1535,6 +1535,8 @@ Jenkins, Forgejo и SonarQube не публиковать в интернет н
 5. backup schedule и тест восстановления;
 6. Caddy и локальное имя Jenkins.
 
+После завершения установки Jenkins и SonarQube перейти к пошаговой [интеграции CI/CD](../4-ci-cd-integration/CI-CD-integration.md). Конкретные repositories, ветки, Jenkinsfiles и runtime-параметры затем задаются в отдельной инструкции каждого проекта.
+
 ---
 
 ## 21. Официальные источники
