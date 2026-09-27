@@ -65,5 +65,5 @@ Git-over-SSH не проксируется обычной HTTP-конфигур�
 - [Forgejo](preparation/1-git-repository/Forgejo.md)
 - [Jenkins](preparation/2-jenkins/Jenkins.md)
 - [SonarQube](preparation/3-sonarqube/SonarQube.md)
-- [CI/CD integration](preparation/4-ci-cd-integration/CI-CD-integration.md)
+- [CI/CD integration — deprecated](preparation/4-ci-cd-integration/%5BDeprecated%5D%20CI-CD-integration.md)
 - [Reverse proxy](Reverse-proxy.md)

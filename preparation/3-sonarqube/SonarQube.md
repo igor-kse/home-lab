@@ -1184,7 +1184,7 @@ curl -fsS http://192.168.100.220:9000/api/system/status
 sudo docker compose -f /srv/sonarqube/compose.yaml logs --tail=100 sonarqube
 ```
 
-Следующий этап — выполнить общую пошаговую [интеграцию CI/CD](../4-ci-cd-integration/CI-CD-integration.md), а затем подключать каждый стек отдельной проектной инструкцией с собственными project keys, coverage и блокирующим `waitForQualityGate`.
+Старая интеграция Forgejo + Jenkins сохранена как [deprecated-инструкция CI/CD](../4-ci-cd-integration/%5BDeprecated%5D%20CI-CD-integration.md). Для целевой схемы GitLab CI/CD потребуется отдельная инструкция с собственными project keys, coverage и проверкой Quality Gate.
 
 ---
 

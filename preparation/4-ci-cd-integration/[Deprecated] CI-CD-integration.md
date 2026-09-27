@@ -1,4 +1,6 @@
-# CI/CD integration: подключение проектов к Jenkins, Forgejo и SonarQube
+# [Deprecated] CI/CD integration: подключение проектов к Jenkins, Forgejo и SonarQube
+
+> Эта инструкция описывает прежнюю цепочку Forgejo + Jenkins и сохранена как справочный материал на время миграции. Целевая архитектура использует GitLab CE, GitLab CI/CD и self-managed GitLab Runner. Для новой установки этот документ не выполнять.
 
 ## 1. Назначение
 

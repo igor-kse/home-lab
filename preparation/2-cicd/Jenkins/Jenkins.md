@@ -1541,7 +1541,7 @@ Jenkins, Forgejo и SonarQube не публиковать в интернет н
 5. backup schedule и тест восстановления;
 6. Caddy и локальное имя Jenkins.
 
-После завершения установки Jenkins и SonarQube перейти к пошаговой [интеграции CI/CD](../../4-ci-cd-integration/CI-CD-integration.md). Конкретные repositories, ветки, Jenkinsfiles и runtime-параметры затем задаются в отдельной инструкции каждого проекта.
+После завершения установки Jenkins и SonarQube старая цепочка описана в [deprecated-инструкции CI/CD](../../4-ci-cd-integration/%5BDeprecated%5D%20CI-CD-integration.md). Конкретные repositories, ветки, Jenkinsfiles и runtime-параметры затем задаются в отдельной инструкции каждого проекта.
 
 ---
 
@@ -1556,3 +1556,103 @@ Jenkins, Forgejo и SonarQube не публиковать в интернет н
 - [Jenkins: Using Docker with Pipeline](https://www.jenkins.io/doc/book/pipeline/docker/)
 - [Jenkins inbound-agent image](https://github.com/jenkinsci/docker-agents/blob/master/README_inbound-agent.md)
 - [Docker: Linux post-installation and Docker daemon access](https://docs.docker.com/engine/install/linux-postinstall/)
+
+---
+
+## 22. Полное удаление Jenkins
+
+Jenkins больше не используется: для новых проектов выбран GitLab CI с отдельным GitLab Runner. Runner можно установить вместе с первым проектом. Сохранять текущие данные Jenkins не требуется, поэтому этот раздел выполняется без backup.
+
+Все команды ниже выполнять на Fedora-сервере через SSH. Будут удалены controller, agent и весь каталог `/srv/jenkins`, включая jobs, credentials, плагины, workspace, `.env` и локальные backups.
+
+### 22.1. Удалить контейнеры Jenkins
+
+Проверить состав Compose-проекта:
+
+```bash
+sudo docker compose -f /srv/jenkins/compose.yaml --profile agent ps -a
+```
+
+Остановить и удалить его контейнеры и собственную сеть `jenkins`:
+
+```bash
+sudo docker compose -f /srv/jenkins/compose.yaml --profile agent down
+```
+
+Профиль `agent` включает в удаление `jenkins-agent`. Внешняя сеть `infrastructure` сохраняется. Данные в bind mounts пока остаются на диске.
+
+Если команда завершилась ошибкой, сначала устранить её; каталог с Compose-файлом удалять только после успешного удаления контейнеров.
+
+### 22.2. Удалить данные и конфигурацию
+
+Перейти из каталога Jenkins и проверить путь:
+
+```bash
+cd /srv
+```
+
+```bash
+sudo realpath /srv/jenkins
+```
+
+```bash
+sudo du -sh /srv/jenkins
+```
+
+Ожидаемый путь — ровно `/srv/jenkins`. Если показан другой путь, остановиться и выяснить причину. Затем удалить каталог целиком:
+
+```bash
+sudo rm -rf --one-file-system -- /srv/jenkins
+```
+
+Это окончательное удаление данных Jenkins. Общую сеть `infrastructure`, Docker Engine и каталоги других сервисов, включая `/srv/gitlab` и `/srv/postgres-main`, удалять не нужно.
+
+### 22.3. Удалить ненужные образы Jenkins
+
+Для версий из этой инструкции:
+
+```bash
+sudo docker image rm local/jenkins-agent:3384-jdk21-docker jenkins/jenkins:2.568.1-jdk21
+```
+
+Если отдельно сохранился базовый образ agent, его также можно удалить:
+
+```bash
+sudo docker image rm jenkins/inbound-agent:3384.v60d89463d9e0-1-jdk21
+```
+
+`No such image` означает, что указанного образа уже нет. Если версии менялись, посмотреть `sudo docker image ls` и удалить только конкретные образы Jenkins. Если образ используется другим контейнером, сначала проверить этот контейнер; флаг `--force` не применять. Общий build cache и образы сборок могут остаться: массовый `docker system prune -a --volumes` для удаления Jenkins не нужен.
+
+### 22.4. Убрать правило firewall и старые интеграции
+
+Если в разделе 9 открывался `8080/tcp` и этот порт больше не нужен другому сервису, удалить правило из той же зоны. Ниже пример для `FedoraWorkstation`; при установке могла использоваться другая зона:
+
+```bash
+sudo firewall-cmd --zone=FedoraWorkstation --remove-port=8080/tcp
+```
+
+```bash
+sudo firewall-cmd --permanent --zone=FedoraWorkstation --remove-port=8080/tcp
+```
+
+Если отдельно настраивались Jenkins webhooks, reverse proxy, задания backup или внешние токены специально для Jenkins, удалить эти настройки и отозвать такие токены в соответствующих сервисах. В [Ports.md](../../../Ports.md) отметить `8080/tcp` как освобождённый после выполнения удаления.
+
+### 22.5. Проверить результат
+
+```bash
+sudo docker ps -a --filter name=jenkins --format 'table {{.Names}}\t{{.Status}}'
+```
+
+```bash
+sudo test ! -e /srv/jenkins && echo jenkins-data-removed
+```
+
+```bash
+sudo docker network inspect infrastructure --format '{{.Name}}'
+```
+
+```bash
+sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+```
+
+Ожидается: контейнеров `jenkins` и `jenkins-agent` нет, выведено `jenkins-data-removed`, сеть `infrastructure` существует, остальные сервисы продолжают работать.
