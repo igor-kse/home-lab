@@ -26,6 +26,9 @@ Boot after power loss: predictable
 
 ```bash
 sudo dnf upgrade --refresh
+```
+
+```bash
 sudo reboot
 ```
 
@@ -39,6 +42,9 @@ sudo reboot
 
 ```bash
 sudo hostnamectl set-hostname laptop-server
+```
+
+```bash
 hostnamectl
 ```
 
@@ -52,7 +58,13 @@ hostnamectl
 
 ```bash
 timedatectl
+```
+
+```bash
 sudo timedatectl set-timezone Asia/Tbilisi
+```
+
+```bash
 timedatectl
 ```
 
@@ -66,7 +78,13 @@ timedatectl
 
 ```bash
 sudo systemctl enable --now sshd
+```
+
+```bash
 systemctl status sshd --no-pager
+```
+
+```bash
 ip addr
 ```
 
@@ -80,7 +98,13 @@ ip addr
 
 ```bash
 ip addr
+```
+
+```bash
 ip route
+```
+
+```bash
 nmcli device status
 ```
 
@@ -94,6 +118,9 @@ nmcli device status
 
 ```bash
 getent hosts laptop-server
+```
+
+```bash
 ping -c 3 laptop-server
 ```
 
@@ -107,6 +134,9 @@ ping -c 3 laptop-server
 
 ```bash
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+```
+
+```bash
 systemctl status sleep.target suspend.target hibernate.target hybrid-sleep.target --no-pager
 ```
 
@@ -120,7 +150,13 @@ systemctl status sleep.target suspend.target hibernate.target hybrid-sleep.targe
 
 ```bash
 sudoedit /etc/systemd/logind.conf
+```
+
+```bash
 sudo systemctl restart systemd-logind
+```
+
+```bash
 grep -E 'HandleLidSwitch|HandleLidSwitchExternalPower|HandleLidSwitchDocked' /etc/systemd/logind.conf
 ```
 
@@ -142,8 +178,17 @@ HandleLidSwitchDocked=ignore
 
 ```bash
 sudo systemctl enable --now firewalld
+```
+
+```bash
 sudo firewall-cmd --permanent --add-service=ssh
+```
+
+```bash
 sudo firewall-cmd --reload
+```
+
+```bash
 sudo firewall-cmd --list-all
 ```
 
@@ -157,7 +202,13 @@ sudo firewall-cmd --list-all
 
 ```bash
 sudo dnf install -y smartmontools nvme-cli
+```
+
+```bash
 sudo smartctl -a /dev/nvme0
+```
+
+```bash
 sudo nvme smart-log /dev/nvme0
 ```
 
@@ -171,6 +222,9 @@ sudo nvme smart-log /dev/nvme0
 
 ```bash
 df -h
+```
+
+```bash
 lsblk
 ```
 
@@ -184,6 +238,9 @@ lsblk
 
 ```bash
 sudo mkdir -p /srv/{app,postgres,forgejo,woodpecker,caddy,backups-local,health}
+```
+
+```bash
 sudo ls -la /srv
 ```
 
@@ -197,7 +254,13 @@ sudo ls -la /srv
 
 ```bash
 sudoedit /etc/systemd/journald.conf
+```
+
+```bash
 sudo systemctl restart systemd-journald
+```
+
+```bash
 journalctl --disk-usage
 ```
 
@@ -225,8 +288,17 @@ sudo reboot
 
 ```bash
 ssh user@laptop-server
+```
+
+```bash
 uptime
+```
+
+```bash
 systemctl --failed
+```
+
+```bash
 df -h
 ```
 
@@ -240,10 +312,25 @@ df -h
 
 ```bash
 hostnamectl
+```
+
+```bash
 timedatectl
+```
+
+```bash
 systemctl --failed
+```
+
+```bash
 df -h
+```
+
+```bash
 sudo firewall-cmd --list-all
+```
+
+```bash
 sudo nvme smart-log /dev/nvme0
 ```
 
