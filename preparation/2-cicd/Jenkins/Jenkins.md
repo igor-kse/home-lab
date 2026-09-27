@@ -60,7 +60,7 @@ Jenkins controller хранит конфигурацию, credentials, плаг�
 
 > Все команды выполняются на Fedora-сервере через SSH. Docker используется через `sudo`.
 
-Сводная таблица host- и container-портов: [реестр инфраструктурных портов](../../Ports.md).
+Сводная таблица host- и container-портов: [реестр инфраструктурных портов](../../../Ports.md).
 
 ---
 
@@ -154,7 +154,7 @@ df -h / /srv /var/lib/docker
 - сервер — Fedora headless;
 - часовой пояс — `Asia/Tbilisi`;
 - RAM соответствует конфигурации ноутбука;
-- свободно не менее `150–200 GB`, как принято в [Headless Server Baseline](../../Headless%20Server%20Baseline.md);
+- свободно не менее `150–200 GB`, как принято в [Headless Server Baseline](../../../Headless%20Server%20Baseline.md);
 - файловая система не заполнена более чем на 85–90%.
 
 Jenkins controller сам по себе не является тяжёлым сервисом. Основной рост диска создают workspaces, build history, artifacts, Docker images и build cache.
@@ -183,13 +183,13 @@ sudo ss -lntp | grep -E ':8080\b' || true
 sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'
 ```
 
-Если порт занят, остановиться и определить владельца. Не менять Jenkins на случайный порт без одновременного обновления [Ports.md](../../Ports.md).
+Если порт занят, остановиться и определить владельца. Не менять Jenkins на случайный порт без одновременного обновления [Ports.md](../../../Ports.md).
 
 Желательно закрепить `192.168.100.220` за ноутбуком в DHCP-настройках роутера.
 
 ### 3.3. Проверить Docker prerequisites
 
-До установки Jenkins должна быть полностью выполнена инструкция [Docker Engine: установка и проверка](../0-server-initial/Docker.md).
+До установки Jenkins должна быть полностью выполнена инструкция [Docker Engine: установка и проверка](../../0-server-initial/Docker.md).
 
 ```bash
 sudo docker version
@@ -1137,7 +1137,13 @@ sudo docker system df
 
 ```text
 docker system prune -a
+```
+
+```text
 docker volume prune
+```
+
+```text
 docker builder prune -a
 ```
 
@@ -1496,7 +1502,7 @@ Forgejo -> Caddy или infrastructure network -> Jenkins webhook
 - обновить SonarQube webhook, когда он появится;
 - закрыть прямой LAN-доступ к `8080`;
 - удалить `8080/tcp` из firewalld;
-- обновить [Ports.md](../../Ports.md).
+- обновить [Ports.md](../../../Ports.md).
 
 Jenkins, Forgejo и SonarQube не публиковать в интернет напрямую. Внешний административный доступ разрешать только через доверенный VPN.
 
@@ -1535,7 +1541,7 @@ Jenkins, Forgejo и SonarQube не публиковать в интернет н
 5. backup schedule и тест восстановления;
 6. Caddy и локальное имя Jenkins.
 
-После завершения установки Jenkins и SonarQube перейти к пошаговой [интеграции CI/CD](../4-ci-cd-integration/CI-CD-integration.md). Конкретные repositories, ветки, Jenkinsfiles и runtime-параметры затем задаются в отдельной инструкции каждого проекта.
+После завершения установки Jenkins и SonarQube перейти к пошаговой [интеграции CI/CD](../../4-ci-cd-integration/CI-CD-integration.md). Конкретные repositories, ветки, Jenkinsfiles и runtime-параметры затем задаются в отдельной инструкции каждого проекта.
 
 ---
 

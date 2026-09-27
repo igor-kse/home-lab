@@ -681,12 +681,33 @@ password:    отдельный уникальный secret
 
 ```sql
 CREATE ROLE service_name WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+```
+
+```sql
 \password service_name
+```
+
+```sql
 CREATE DATABASE service_name WITH OWNER service_name TEMPLATE template0 ENCODING 'UTF8';
+```
+
+```sql
 REVOKE ALL ON DATABASE service_name FROM PUBLIC;
+```
+
+```sql
 GRANT CONNECT, TEMPORARY ON DATABASE service_name TO service_name;
+```
+
+```sql
 \connect service_name
+```
+
+```sql
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+```
+
+```sql
 GRANT USAGE, CREATE ON SCHEMA public TO service_name;
 ```
 

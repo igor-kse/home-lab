@@ -56,8 +56,17 @@ Windows
 
 ```powershell
 wsl --install --no-distribution
+```
+
+```powershell
 wsl --update
+```
+
+```powershell
 wsl --version
+```
+
+```powershell
 wsl --status
 ```
 
@@ -65,6 +74,9 @@ wsl --status
 
 ```powershell
 wsl --update
+```
+
+```powershell
 wsl --list --online
 ```
 
@@ -134,7 +146,13 @@ wsl -d AgentLab -u root
 
 ```bash
 apt update
+```
+
+```bash
 apt full-upgrade
+```
+
+```bash
 apt install ca-certificates curl git jq unzip zip build-essential
 ```
 
@@ -148,7 +166,13 @@ apt install openjdk-21-jdk
 
 ```bash
 git --version
+```
+
+```bash
 java -version
+```
+
+```bash
 curl --version
 ```
 
@@ -186,6 +210,9 @@ passwd --lock engineer
 
 ```bash
 chown -R engineer:engineer /home/engineer
+```
+
+```bash
 chmod 700 /home/engineer
 ```
 
@@ -193,7 +220,13 @@ chmod 700 /home/engineer
 
 ```bash
 mkdir -p /workspace
+```
+
+```bash
 chown root:root /workspace
+```
+
+```bash
 chmod 755 /workspace
 ```
 
@@ -299,8 +332,17 @@ wsl -d AgentLab -u engineer
 
 ```bash
 curl -fL https://chatgpt.com/codex/install.sh -o /tmp/install-codex.sh
+```
+
+```bash
 less /tmp/install-codex.sh
+```
+
+```bash
 sh /tmp/install-codex.sh
+```
+
+```bash
 rm /tmp/install-codex.sh
 ```
 
@@ -316,8 +358,17 @@ codex --version
 
 ```bash
 curl -fL https://claude.ai/install.sh -o /tmp/install-claude.sh
+```
+
+```bash
 less /tmp/install-claude.sh
+```
+
+```bash
 bash /tmp/install-claude.sh
+```
+
+```bash
 rm /tmp/install-claude.sh
 ```
 
@@ -325,6 +376,9 @@ rm /tmp/install-claude.sh
 
 ```bash
 claude --version
+```
+
+```bash
 claude doctor
 ```
 
@@ -344,6 +398,9 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ```bash
 codex
+```
+
+```bash
 claude
 ```
 
@@ -583,13 +640,25 @@ finally {
 
 ```powershell
 $toolsPath = 'E:\WSL\tools'
+```
+
+```powershell
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+```
+
+```powershell
 $pathEntries = @($userPath -split ';' | Where-Object { $_ })
+```
+
+```powershell
 
 if ($toolsPath -notin $pathEntries) {
     $newUserPath = (($pathEntries + $toolsPath) -join ';')
     [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
 }
+```
+
+```powershell
 
 if ($toolsPath -notin ($env:Path -split ';')) {
     $env:Path += ";$toolsPath"
@@ -606,6 +675,9 @@ Codex:
 
 ```powershell
 cd 'E:\workspace\мой-проект'
+```
+
+```powershell
 startAgent.ps1 -Agent codex
 ```
 
@@ -613,6 +685,9 @@ Claude:
 
 ```powershell
 cd 'E:\workspace\мой-проект'
+```
+
+```powershell
 startAgent.ps1 -Agent claude
 ```
 
@@ -630,6 +705,9 @@ startAgent.ps1 -Agent codex -ProjectPath 'E:\workspace\мой-проект'
 
 ```powershell
 cd 'E:\workspace\notifyme\_backend'
+```
+
+```powershell
 startAgent.ps1 -Agent codex
 ```
 
@@ -637,6 +715,9 @@ startAgent.ps1 -Agent codex
 
 ```powershell
 cd 'E:\workspace\notifyme\_backend'
+```
+
+```powershell
 startAgent.ps1 -Agent claude
 ```
 
@@ -670,6 +751,9 @@ Codex и Claude можно одновременно запустить для о
 
 ```bash
 ls -la /mnt
+```
+
+```bash
 findmnt -t drvfs
 ```
 
@@ -679,7 +763,13 @@ findmnt -t drvfs
 
 ```bash
 cmd.exe /c ver
+```
+
+```bash
 powershell.exe -NoProfile
+```
+
+```bash
 notepad.exe
 ```
 
@@ -697,7 +787,13 @@ printf '%s\n' "$PATH"
 
 ```bash
 id
+```
+
+```bash
 groups
+```
+
+```bash
 sudo -n true
 ```
 
@@ -707,6 +803,9 @@ sudo -n true
 
 ```bash
 mkdir -p /tmp/windows-c
+```
+
+```bash
 mount -t drvfs C: /tmp/windows-c
 ```
 
@@ -766,12 +865,21 @@ wsl --update
 
 ```powershell
 wsl --terminate AgentLab
+```
+
+```powershell
 wsl -d AgentLab -u root
 ```
 
 ```bash
 apt update
+```
+
+```bash
 apt full-upgrade
+```
+
+```bash
 exit
 ```
 
@@ -795,6 +903,9 @@ wsl --terminate AgentLab
 
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\backups' -Force
+```
+
+```powershell
 wsl --export AgentLab 'E:\WSL\backups\AgentLab.tar'
 ```
 
@@ -810,6 +921,9 @@ wsl --export AgentLab 'E:\WSL\backups\AgentLab.tar'
 
 ```powershell
 wsl --terminate AgentLab
+```
+
+```powershell
 wsl --unregister AgentLab
 ```
 

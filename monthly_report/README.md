@@ -10,6 +10,9 @@
 
 ```bash
 smartctl -a /dev/nvme0
+```
+
+```bash
 nvme smart-log /dev/nvme0
 ```
 
@@ -27,6 +30,9 @@ nvme smart-log /dev/nvme0
 
 ```bash
 df -h
+```
+
+```bash
 df -B1
 ```
 
@@ -41,8 +47,17 @@ df -B1
 
 ```bash
 docker system df
+```
+
+```bash
 docker images
+```
+
+```bash
 docker ps -a
+```
+
+```bash
 docker volume ls
 ```
 
@@ -57,7 +72,13 @@ docker volume ls
 
 ```bash
 docker images --format '{{json .}}'
+```
+
+```bash
 docker ps -a --format '{{json .}}'
+```
+
+```bash
 docker volume ls --format '{{json .}}'
 ```
 
@@ -127,6 +148,9 @@ MaxRetentionSec=75days
 
 ```bash
 uptime
+```
+
+```bash
 free -h
 ```
 

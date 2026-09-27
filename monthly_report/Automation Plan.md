@@ -73,6 +73,9 @@ free-h_2026-08-03T09-15-00.txt
 
 ```bash
 smartctl -a /dev/nvme0
+```
+
+```bash
 nvme smart-log /dev/nvme0
 ```
 
@@ -95,7 +98,13 @@ nvme-smart-log_<timestamp>.txt
 
 ```bash
 df -h
+```
+
+```bash
 df -B1
+```
+
+```bash
 du -sh /srv/*
 ```
 
@@ -119,11 +128,29 @@ du-srv_<timestamp>.txt
 
 ```bash
 docker system df
+```
+
+```bash
 docker images
+```
+
+```bash
 docker ps -a
+```
+
+```bash
 docker volume ls
+```
+
+```bash
 docker images --format '{{json .}}'
+```
+
+```bash
 docker ps -a --format '{{json .}}'
+```
+
+```bash
 docker volume ls --format '{{json .}}'
 ```
 
@@ -193,9 +220,21 @@ journal-disk-usage_<timestamp>.txt
 
 ```bash
 uptime
+```
+
+```bash
 free -h
+```
+
+```bash
 hostnamectl
+```
+
+```bash
 timedatectl
+```
+
+```bash
 uname -r
 ```
 
@@ -287,7 +326,13 @@ dnf-check-update_<timestamp>.txt
 
 ```bash
 du -sh /srv/jenkins
+```
+
+```bash
 du -sh /srv/jenkins/jobs 2>/dev/null
+```
+
+```bash
 du -sh /srv/jenkins/workspace 2>/dev/null
 ```
 

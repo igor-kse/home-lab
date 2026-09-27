@@ -12,7 +12,7 @@ Forgejo → Jenkins agent → build/test → SonarQube → Quality Gate → pack
 
 Перед началом должны быть завершены:
 
-- [установка Jenkins](../2-jenkins/Jenkins.md);
+- [установка Jenkins](../2-cicd/Jenkins/Jenkins.md);
 - [установка и первичная настройка SonarQube](../3-sonarqube/SonarQube.md);
 - настройка Forgejo по инструкции проекта инфраструктуры;
 - подключение Jenkins agent с Docker CLI и доступом к Docker socket.
@@ -76,8 +76,17 @@ Docker daemon доступен agent
 
 ```bash
 sudo docker exec jenkins-agent docker version
+```
+
+```bash
 sudo docker exec jenkins-agent getent hosts forgejo
+```
+
+```bash
 sudo docker exec jenkins-agent curl -fsS http://forgejo:3000/api/healthz
+```
+
+```bash
 sudo docker run --rm --network sonarqube curlimages/curl:8.16.0 \
   -fsS http://sonarqube:9000/api/system/status
 ```
@@ -86,6 +95,9 @@ sudo docker run --rm --network sonarqube curlimages/curl:8.16.0 \
 
 ```bash
 sudo docker network inspect infrastructure >/dev/null
+```
+
+```bash
 sudo docker network inspect sonarqube >/dev/null
 ```
 
@@ -222,6 +234,9 @@ Description: назначение и границы доступа
 
 ```bash
 sudo ssh-keygen -lf /srv/forgejo/data/ssh/ssh_host_ed25519_key.pub
+```
+
+```bash
 
 ssh-keyscan -p 2222 -t ed25519 <forgejo-host> 2>/dev/null \
   | ssh-keygen -lf -
@@ -281,8 +296,17 @@ HTTP `200`, redirect или auth response подтверждают сетеву�
 
 ```bash
 sudo docker pull <build-image>
+```
+
+```bash
 sudo docker pull <test-dependency-image>
+```
+
+```bash
 sudo docker pull <scanner-image>
+```
+
+```bash
 sudo docker pull <runtime-image>
 ```
 
@@ -302,7 +326,13 @@ Caches хранятся вне Jenkins workspace, например:
 
 ```bash
 sudo mkdir -p /srv/jenkins/cache/<cache-name>
+```
+
+```bash
 sudo chown -R <agent-uid>:<agent-gid> /srv/jenkins/cache/<cache-name>
+```
+
+```bash
 sudo chmod 750 /srv/jenkins/cache/<cache-name>
 ```
 
@@ -540,7 +570,13 @@ Deploy script должен получать immutable image tag, заверша�
 
 ```bash
 ssh-keygen -y -f ~/.ssh/id_ed25519_jenkins_<scope> >/dev/null
+```
+
+```bash
 head -n 1 ~/.ssh/id_ed25519_jenkins_<scope>
+```
+
+```bash
 tail -n 1 ~/.ssh/id_ed25519_jenkins_<scope>
 ```
 
@@ -548,7 +584,13 @@ tail -n 1 ~/.ssh/id_ed25519_jenkins_<scope>
 
 ```bash
 sudo docker exec jenkins-agent id
+```
+
+```bash
 sudo docker exec jenkins-agent stat -c '%u:%g %a' /var/run/docker.sock
+```
+
+```bash
 sudo docker exec jenkins-agent docker version
 ```
 
@@ -598,7 +640,7 @@ sudo chown -R <agent-uid>:<agent-gid> /srv/jenkins/cache/<cache-name>
 
 ## 16. Ссылки
 
-- [Jenkins: основная инструкция](../2-jenkins/Jenkins.md)
+- [Jenkins: основная инструкция](../2-cicd/Jenkins/Jenkins.md)
 - [SonarQube: установка и подключение](../3-sonarqube/SonarQube.md)
 - [Jenkins Pipeline: Stage View](https://plugins.jenkins.io/pipeline-stage-view/)
 - [Jenkins Declarative Pipeline syntax](https://www.jenkins.io/doc/book/pipeline/syntax/)

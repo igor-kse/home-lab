@@ -92,6 +92,9 @@ GitLab заметно тяжелее Forgejo. Официальный baseline д
 
 ```bash
 sudo docker stats gitlab
+```
+
+```bash
 free -h
 ```
 
@@ -103,9 +106,21 @@ Runner позднее получит собственные ограничени
 
 ```bash
 date --iso-8601=seconds
+```
+
+```bash
 timedatectl status
+```
+
+```bash
 free -h
+```
+
+```bash
 df -h / /srv
+```
+
+```bash
 nproc
 ```
 
@@ -122,6 +137,9 @@ Git-репозитории, artifacts и backups растут со времен�
 
 ```bash
 ip -brief -4 address
+```
+
+```bash
 sudo ss -lntp | grep -E ':(8929|2424)[[:space:]]' || true
 ```
 
@@ -135,8 +153,17 @@ sudo ss -lntp | grep -E ':(8929|2424)[[:space:]]' || true
 
 ```bash
 sudo systemctl is-active docker
+```
+
+```bash
 sudo docker version
+```
+
+```bash
 sudo docker compose version
+```
+
+```bash
 sudo docker info --format '{{.DockerRootDir}}'
 ```
 
@@ -146,6 +173,9 @@ sudo docker info --format '{{.DockerRootDir}}'
 
 ```bash
 sudo docker network inspect infrastructure >/dev/null && echo infrastructure-network-ok
+```
+
+```bash
 sudo docker network inspect infrastructure --format '{{.Internal}}'
 ```
 
@@ -172,9 +202,21 @@ sudo docker network create --driver bridge --internal infrastructure
 
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab
+```
+
+```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab/config
+```
+
+```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab/logs
+```
+
+```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab/data
+```
+
+```bash
 sudo install -d -m 0700 -o root -g root /srv/gitlab/config-backups
 ```
 
@@ -202,6 +244,9 @@ TZ=Asia/Tbilisi
 
 ```bash
 sudo chown root:root /srv/gitlab/.env
+```
+
+```bash
 sudo chmod 600 /srv/gitlab/.env
 ```
 
@@ -266,6 +311,9 @@ networks:
 
 ```bash
 sudo chown root:root /srv/gitlab/compose.yaml
+```
+
+```bash
 sudo chmod 600 /srv/gitlab/compose.yaml
 ```
 
@@ -273,7 +321,13 @@ sudo chmod 600 /srv/gitlab/compose.yaml
 
 ```bash
 cd /srv/gitlab
+```
+
+```bash
 sudo docker compose config --quiet
+```
+
+```bash
 sudo docker compose config --images
 ```
 
@@ -299,6 +353,9 @@ sudo docker compose config --format json | grep -o '192.168.100.220:[0-9]*:[0-9]
 
 ```bash
 cd /srv/gitlab
+```
+
+```bash
 sudo docker compose pull gitlab
 ```
 
@@ -306,6 +363,9 @@ sudo docker compose pull gitlab
 
 ```bash
 sudo docker compose up -d gitlab
+```
+
+```bash
 sudo docker compose ps
 ```
 
@@ -327,7 +387,13 @@ sudo docker compose logs -f gitlab
 
 ```bash
 sudo docker compose exec gitlab gitlab-ctl status
+```
+
+```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:env:info
+```
+
+```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
 ```
 
@@ -339,6 +405,9 @@ sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
 curl --fail --show-error --location --output /dev/null \
   --write-out 'HTTP %{http_code}\n' \
   http://192.168.100.220:8929/users/sign_in
+```
+
+```bash
 
 curl --fail --show-error http://192.168.100.220:8929/health_check
 ```
@@ -349,6 +418,9 @@ curl --fail --show-error http://192.168.100.220:8929/health_check
 
 ```bash
 sudo docker compose logs --tail=200 gitlab
+```
+
+```bash
 sudo docker compose exec gitlab gitlab-ctl status
 ```
 
@@ -364,8 +436,17 @@ sudo firewall-cmd --get-active-zones
 
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=8929/tcp
+```
+
+```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=2424/tcp
+```
+
+```bash
 sudo firewall-cmd --reload
+```
+
+```bash
 sudo firewall-cmd --zone=FedoraWorkstation --list-ports
 ```
 
@@ -375,6 +456,9 @@ sudo firewall-cmd --zone=FedoraWorkstation --list-ports
 
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 8929
+```
+
+```powershell
 Test-NetConnection 192.168.100.220 -Port 2424
 ```
 
@@ -495,13 +579,37 @@ ssh -T -p 2424 git@192.168.100.220
 
 ```powershell
 $smokePath = Join-Path $env:TEMP 'gitlab-smoke-test'
+```
+
+```powershell
 New-Item -ItemType Directory -Path $smokePath
+```
+
+```powershell
 Set-Location $smokePath
+```
+
+```powershell
 git init -b main
+```
+
+```powershell
 Set-Content -Path README.md -Value '# GitLab smoke test'
+```
+
+```powershell
 git add README.md
+```
+
+```powershell
 git commit -m "Initial smoke test"
+```
+
+```powershell
 git remote add origin ssh://git@192.168.100.220:2424/OWNER/gitlab-smoke-test.git
+```
+
+```powershell
 git push -u origin main
 ```
 
@@ -509,8 +617,17 @@ git push -u origin main
 
 ```powershell
 Set-Location $env:TEMP
+```
+
+```powershell
 Remove-Item -Recurse -Force $smokePath
+```
+
+```powershell
 git clone ssh://git@192.168.100.220:2424/OWNER/gitlab-smoke-test.git gitlab-smoke-test-clone
+```
+
+```powershell
 Get-Content (Join-Path $env:TEMP 'gitlab-smoke-test-clone\README.md')
 ```
 
@@ -524,6 +641,9 @@ GitLab application backup и backup конфигурации — разные ч
 
 ```bash
 sudo docker exec -t gitlab gitlab-backup create
+```
+
+```bash
 sudo find /srv/gitlab/data/backups -maxdepth 1 -type f -printf '%TY-%Tm-%Td %TH:%TM %s %p\n'
 ```
 
@@ -536,6 +656,9 @@ sudo tar --xattrs --selinux \
   -C /srv/gitlab \
   -czf "/srv/gitlab/config-backups/gitlab-config-$(date +%F-%H%M%S).tar.gz" \
   config compose.yaml .env
+```
+
+```bash
 
 sudo find /srv/gitlab/config-backups -maxdepth 1 -type f -printf '%TY-%Tm-%Td %TH:%TM %s %p\n'
 ```
@@ -567,8 +690,17 @@ sudo reboot
 
 ```bash
 sudo systemctl is-active docker
+```
+
+```bash
 cd /srv/gitlab && sudo docker compose ps
+```
+
+```bash
 sudo docker compose exec gitlab gitlab-ctl status
+```
+
+```bash
 curl --fail --show-error http://192.168.100.220:8929/health_check
 ```
 
@@ -580,7 +712,13 @@ curl --fail --show-error http://192.168.100.220:8929/health_check
 
 ```bash
 cd /srv/gitlab
+```
+
+```bash
 sudo docker compose ps
+```
+
+```bash
 sudo docker compose logs --tail=200 gitlab
 ```
 
@@ -606,7 +744,13 @@ sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
 
 ```bash
 sudo docker stats --no-stream gitlab
+```
+
+```bash
 sudo du -sh /srv/gitlab/config /srv/gitlab/logs /srv/gitlab/data
+```
+
+```bash
 df -h /srv
 ```
 
@@ -614,6 +758,9 @@ df -h /srv
 
 ```bash
 cd /srv/gitlab
+```
+
+```bash
 sudo docker compose restart gitlab
 ```
 
@@ -643,9 +790,21 @@ sudo docker compose -f /srv/gitlab/compose.yaml exec gitlab \
 
 ```bash
 cd /srv/gitlab
+```
+
+```bash
 sudo docker compose config --quiet
+```
+
+```bash
 sudo docker compose pull gitlab
+```
+
+```bash
 sudo docker compose up -d gitlab
+```
+
+```bash
 sudo docker compose logs -f gitlab
 ```
 
@@ -653,7 +812,13 @@ sudo docker compose logs -f gitlab
 
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
+```
+
+```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:background_migrations:status
+```
+
+```bash
 curl --fail --show-error http://192.168.100.220:8929/health_check
 ```
 

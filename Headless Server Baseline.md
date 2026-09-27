@@ -424,10 +424,25 @@ predictable temperature > aggressive clocks
 
 ```text
 df -h
+```
+
+```text
 docker system df
+```
+
+```text
 smartctl -a /dev/nvme0
+```
+
+```text
 nvme smart-log /dev/nvme0
+```
+
+```text
 systemctl --failed
+```
+
+```text
 journalctl -p warning..alert --since "7 days ago"
 ```
 

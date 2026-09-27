@@ -130,8 +130,17 @@ Jenkins получает отдельный токен технического 
 
 ```bash
 hostnamectl
+```
+
+```bash
 timedatectl
+```
+
+```bash
 free -h
+```
+
+```bash
 df -h / /srv /var/lib/docker
 ```
 
@@ -141,7 +150,13 @@ df -h / /srv /var/lib/docker
 
 ```bash
 sudo docker version
+```
+
+```bash
 sudo docker compose version
+```
+
+```bash
 sudo systemctl is-active docker
 ```
 
@@ -149,6 +164,9 @@ sudo systemctl is-active docker
 
 ```bash
 sudo ss -lntp | grep -E ':9000\b' || true
+```
+
+```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'
 ```
 
@@ -158,7 +176,13 @@ sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'
 
 ```bash
 sudo docker network inspect infrastructure >/dev/null
+```
+
+```bash
 sudo docker inspect -f '{{json .NetworkSettings.Networks}}' postgres-main
+```
+
+```bash
 sudo docker exec postgres-main pg_isready -U postgres
 ```
 
@@ -195,6 +219,9 @@ sudo sysctl --system
 
 ```bash
 sysctl vm.max_map_count
+```
+
+```bash
 sysctl fs.file-max
 ```
 
@@ -234,7 +261,13 @@ sudo chown -R 1000:1000 \
 
 ```bash
 sudo chown root:root /srv/sonarqube /srv/sonarqube/backups
+```
+
+```bash
 sudo chmod 755 /srv/sonarqube
+```
+
+```bash
 sudo chmod 750 /srv/sonarqube/backups
 ```
 
@@ -294,9 +327,21 @@ CREATE DATABASE sonarqube
 
 ```sql
 REVOKE ALL ON DATABASE sonarqube FROM PUBLIC;
+```
+
+```sql
 GRANT CONNECT, TEMPORARY ON DATABASE sonarqube TO sonarqube;
+```
+
+```sql
 \connect sonarqube
+```
+
+```sql
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+```
+
+```sql
 GRANT USAGE, CREATE ON SCHEMA public TO sonarqube;
 ```
 
@@ -304,8 +349,17 @@ GRANT USAGE, CREATE ON SCHEMA public TO sonarqube;
 
 ```sql
 \du sonarqube
+```
+
+```sql
 \l+ sonarqube
+```
+
+```sql
 \dn+
+```
+
+```sql
 \q
 ```
 
@@ -329,6 +383,9 @@ sudo docker exec -it postgres-main psql -U postgres
 
 ```sql
 \password sonarqube
+```
+
+```sql
 \q
 ```
 
@@ -366,6 +423,9 @@ TZ=Asia/Tbilisi
 
 ```bash
 sudo chown root:root /srv/sonarqube/.env
+```
+
+```bash
 sudo chmod 600 /srv/sonarqube/.env
 ```
 
@@ -373,6 +433,9 @@ sudo chmod 600 /srv/sonarqube/.env
 
 ```bash
 sudo sed -E 's/=.*/=<hidden>/' /srv/sonarqube/.env
+```
+
+```bash
 sudo stat -c '%U:%G %a %n' /srv/sonarqube/.env
 ```
 
@@ -462,6 +525,9 @@ networks:
 
 ```bash
 sudo chown root:root /srv/sonarqube/compose.yaml
+```
+
+```bash
 sudo chmod 600 /srv/sonarqube/compose.yaml
 ```
 
@@ -469,7 +535,13 @@ sudo chmod 600 /srv/sonarqube/compose.yaml
 
 ```bash
 cd /srv/sonarqube
+```
+
+```bash
 sudo docker compose config -q
+```
+
+```bash
 sudo docker compose config >/dev/null
 ```
 
@@ -487,6 +559,9 @@ sudo grep -E '^    image:' /srv/sonarqube/compose.yaml
 
 ```bash
 cd /srv/sonarqube
+```
+
+```bash
 sudo docker compose pull
 ```
 
@@ -502,6 +577,9 @@ sudo docker compose up -d
 
 ```bash
 sudo docker compose ps
+```
+
+```bash
 sudo docker compose logs -f --tail=200 sonarqube
 ```
 
@@ -513,6 +591,9 @@ sudo docker compose logs -f --tail=200 sonarqube
 
 ```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
+```
+
+```bash
 curl -fsS http://192.168.100.220:9000/api/server/version
 ```
 
@@ -522,6 +603,9 @@ curl -fsS http://192.168.100.220:9000/api/server/version
 
 ```bash
 sudo ss -lntp | grep -E '192\.168\.100\.220:9000\b'
+```
+
+```bash
 sudo docker port sonarqube
 ```
 
@@ -655,6 +739,9 @@ Server authentication token: sonarqube-jenkins-token
 
 ```bash
 cd /srv/jenkins
+```
+
+```bash
 sudo docker compose --profile agent exec jenkins-agent \
   curl -fsS http://sonarqube:9000/api/system/status
 ```
@@ -751,6 +838,9 @@ cd /srv/sonarqube
 
 ```bash
 sudo docker compose ps
+```
+
+```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
 ```
 
@@ -758,9 +848,21 @@ curl -fsS http://192.168.100.220:9000/api/system/status
 
 ```bash
 sudo docker compose logs --tail=200 sonarqube
+```
+
+```bash
 sudo tail -n 200 /srv/sonarqube/logs/sonar.log
+```
+
+```bash
 sudo tail -n 200 /srv/sonarqube/logs/web.log
+```
+
+```bash
 sudo tail -n 200 /srv/sonarqube/logs/ce.log
+```
+
+```bash
 sudo tail -n 200 /srv/sonarqube/logs/es.log
 ```
 
@@ -774,6 +876,9 @@ sudo docker compose restart sonarqube
 
 ```bash
 sudo docker compose stop
+```
+
+```bash
 sudo docker compose start
 ```
 
@@ -789,6 +894,9 @@ sudo docker compose down
 
 ```bash
 sudo docker stats sonarqube --no-stream
+```
+
+```bash
 sudo du -sh /srv/sonarqube/{data,extensions,logs}
 ```
 
@@ -840,6 +948,9 @@ sudo sh -c 'docker exec postgres-main pg_dumpall \
 
 ```bash
 cd /srv/sonarqube
+```
+
+```bash
 sudo tar -czf "/srv/sonarqube/backups/sonarqube-config-$(date +%F-%H%M%S).tar.gz" \
   compose.yaml .env extensions
 ```
@@ -872,10 +983,25 @@ sudo tar -tzf "$(sudo find /srv/sonarqube/backups -maxdepth 1 -name 'sonarqube-c
 
 ```bash
 cd /srv/sonarqube
+```
+
+```bash
 sudo docker compose stop sonarqube
+```
+
+```bash
 sudoedit /srv/sonarqube/compose.yaml
+```
+
+```bash
 sudo docker compose pull
+```
+
+```bash
 sudo docker compose up -d
+```
+
+```bash
 sudo docker compose logs -f --tail=200 sonarqube
 ```
 
@@ -889,6 +1015,9 @@ http://192.168.100.220:9000/setup
 
 ```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
+```
+
+```bash
 curl -fsS http://192.168.100.220:9000/api/server/version
 ```
 
@@ -902,7 +1031,13 @@ curl -fsS http://192.168.100.220:9000/api/server/version
 
 ```bash
 cd /srv/sonarqube
+```
+
+```bash
 sudo docker compose ps -a
+```
+
+```bash
 sudo docker compose logs --tail=300 sonarqube
 ```
 
@@ -919,6 +1054,9 @@ sudo docker compose logs --tail=300 sonarqube
 
 ```bash
 sudo ls -ldZ /srv/sonarqube/{data,extensions,logs}
+```
+
+```bash
 sudo chown -R 1000:1000 /srv/sonarqube/{data,extensions,logs}
 ```
 
@@ -941,6 +1079,9 @@ sudo docker run --rm --network infrastructure postgres:17-alpine \
 
 ```bash
 sudo docker inspect --format '{{json .State.Health}}' sonarqube
+```
+
+```bash
 sudo docker exec sonarqube sh -c \
   'curl -fsS http://127.0.0.1:9000/api/system/status'
 ```
@@ -951,7 +1092,13 @@ sudo docker exec sonarqube sh -c \
 
 ```bash
 sudo docker network inspect infrastructure
+```
+
+```bash
 sudo docker exec jenkins getent hosts sonarqube
+```
+
+```bash
 sudo docker exec sonarqube getent hosts jenkins
 ```
 
@@ -1027,7 +1174,13 @@ sudo reboot
 
 ```bash
 sudo docker ps --filter name=sonarqube
+```
+
+```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
+```
+
+```bash
 sudo docker compose -f /srv/sonarqube/compose.yaml logs --tail=100 sonarqube
 ```
 

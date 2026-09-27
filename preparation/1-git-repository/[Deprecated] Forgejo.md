@@ -1000,8 +1000,17 @@ sudo docker compose exec forgejo forgejo --version
 
 ```bash
 sudo test -f /srv/forgejo/compose.yaml && echo forgejo-compose-found
+```
+
+```bash
 sudo docker compose -f /srv/forgejo/compose.yaml ps -a
+```
+
+```bash
 sudo du -sh /srv/forgejo /srv/forgejo/data
+```
+
+```bash
 sudo docker inspect forgejo --format '{{.Name}} {{range .Mounts}}{{.Source}} -> {{.Destination}} {{end}}'
 ```
 
@@ -1019,6 +1028,9 @@ sudo docker inspect forgejo --format '{{.Name}} {{range .Mounts}}{{.Source}} -> 
 
 ```bash
 cd /srv/forgejo
+```
+
+```bash
 sudo docker compose down --remove-orphans
 ```
 
@@ -1036,6 +1048,9 @@ sudo docker ps -a --filter name='^/forgejo$'
 
 ```bash
 sudo readlink -f /srv/forgejo
+```
+
+```bash
 sudo test "$(sudo readlink -f /srv/forgejo)" = /srv/forgejo && echo target-ok
 ```
 
@@ -1050,6 +1065,9 @@ target-ok
 
 ```bash
 sudo rm -rf --one-file-system /srv/forgejo
+```
+
+```bash
 sudo test ! -e /srv/forgejo && echo forgejo-directory-removed
 ```
 
@@ -1062,6 +1080,9 @@ sudo test ! -e /srv/forgejo && echo forgejo-directory-removed
 ```bash
 sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
   psql -U postgres -d postgres -c "SELECT datname FROM pg_database WHERE datname = 'forgejo';"
+```
+
+```bash
 
 sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
   psql -U postgres -d postgres -c "SELECT rolname FROM pg_roles WHERE rolname = 'forgejo';"
@@ -1080,6 +1101,9 @@ sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
 ```bash
 sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
   psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'DROP DATABASE IF EXISTS forgejo;'
+```
+
+```bash
 
 sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
   psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'DROP ROLE IF EXISTS forgejo;'
@@ -1109,8 +1133,17 @@ sudo firewall-cmd --get-active-zones
 
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --remove-port=3000/tcp
+```
+
+```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --remove-port=2222/tcp
+```
+
+```bash
 sudo firewall-cmd --reload
+```
+
+```bash
 sudo firewall-cmd --zone=FedoraWorkstation --list-ports
 ```
 
@@ -1166,8 +1199,17 @@ git remote remove forgejo
 
 ```bash
 sudo test ! -e /srv/forgejo && echo directory-ok
+```
+
+```bash
 sudo docker ps -a --filter name='^/forgejo$'
+```
+
+```bash
 sudo docker network inspect infrastructure >/dev/null && echo infrastructure-network-ok
+```
+
+```bash
 sudo docker compose -f /srv/postgres-main/compose.yaml ps
 ```
 
