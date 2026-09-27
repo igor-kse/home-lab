@@ -989,3 +989,194 @@ sudo docker compose exec forgejo forgejo --version
 - [Forgejo: Release Schedule](https://forgejo.org/docs/latest/admin/release-schedule/)
 
 Инструкция проверена по официальной документации, актуальной на **3 августа 2026 года**.
+
+---
+
+## 17. Удаление существующего окружения Forgejo
+
+Этот раздел выполнять только после успешного запуска GitLab и проверки, что нужные репозитории доступны локально или уже перенесены. Операция необратимо удаляет серверные репозитории Forgejo, настройки, пользователей, issues и базу данных.
+
+### 17.1. Проверить точные цели удаления
+
+```bash
+sudo test -f /srv/forgejo/compose.yaml && echo forgejo-compose-found
+sudo docker compose -f /srv/forgejo/compose.yaml ps -a
+sudo du -sh /srv/forgejo /srv/forgejo/data
+sudo docker inspect forgejo --format '{{.Name}} {{range .Mounts}}{{.Source}} -> {{.Destination}} {{end}}'
+```
+
+Ожидается:
+
+- Compose-файл находится именно в `/srv/forgejo`;
+- контейнер называется `forgejo`;
+- постоянные данные смонтированы из `/srv/forgejo/data` в `/data`.
+
+Если пути отличаются, не продолжать: сначала найти фактические Compose-файл и каталог данных. Не подставлять в команды удаления переменные, glob-паттерны или вычисленные пути.
+
+При необходимости перед удалением сделать последний backup. Если серверная копия кода и данных Forgejo точно не нужна, этот шаг можно пропустить.
+
+### 17.2. Остановить и удалить контейнер Forgejo
+
+```bash
+cd /srv/forgejo
+sudo docker compose down --remove-orphans
+```
+
+Проверить, что контейнера больше нет:
+
+```bash
+sudo docker ps -a --filter name='^/forgejo$'
+```
+
+Команда не должна выводить контейнер `forgejo`. Внешняя Docker-сеть `infrastructure` и контейнер `postgres-main` при этом сохраняются.
+
+### 17.3. Удалить каталог Forgejo
+
+Ещё раз проверить буквальный путь:
+
+```bash
+sudo readlink -f /srv/forgejo
+sudo test "$(sudo readlink -f /srv/forgejo)" = /srv/forgejo && echo target-ok
+```
+
+Продолжать только при выводе:
+
+```text
+/srv/forgejo
+target-ok
+```
+
+Удалить конфигурацию, `.env` и серверные репозитории:
+
+```bash
+sudo rm -rf --one-file-system /srv/forgejo
+sudo test ! -e /srv/forgejo && echo forgejo-directory-removed
+```
+
+После этой команды файлы из `/srv/forgejo` штатно восстановить нельзя.
+
+### 17.4. Удалить базу и роль Forgejo из postgres-main
+
+Сначала убедиться, что удаляются именно база `forgejo` и роль `forgejo`:
+
+```bash
+sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
+  psql -U postgres -d postgres -c "SELECT datname FROM pg_database WHERE datname = 'forgejo';"
+
+sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
+  psql -U postgres -d postgres -c "SELECT rolname FROM pg_roles WHERE rolname = 'forgejo';"
+```
+
+Завершить оставшиеся подключения Forgejo:
+
+```bash
+sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
+  psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'forgejo' AND pid <> pg_backend_pid();"
+```
+
+Удалить базу, затем роль:
+
+```bash
+sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
+  psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'DROP DATABASE IF EXISTS forgejo;'
+
+sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
+  psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'DROP ROLE IF EXISTS forgejo;'
+```
+
+Не удалять каталог `/srv/postgres-main`, volume PostgreSQL, контейнер `postgres-main` или сеть `infrastructure`: они используются другими сервисами.
+
+Проверить результат:
+
+```bash
+sudo docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main \
+  psql -U postgres -d postgres \
+  -c "SELECT datname FROM pg_database WHERE datname = 'forgejo'; SELECT rolname FROM pg_roles WHERE rolname = 'forgejo';"
+```
+
+Оба запроса должны вернуть `0 rows`.
+
+### 17.5. Закрыть старые LAN-порты
+
+Проверить активную firewalld zone:
+
+```bash
+sudo firewall-cmd --get-active-zones
+```
+
+Если используется `FedoraWorkstation`:
+
+```bash
+sudo firewall-cmd --permanent --zone=FedoraWorkstation --remove-port=3000/tcp
+sudo firewall-cmd --permanent --zone=FedoraWorkstation --remove-port=2222/tcp
+sudo firewall-cmd --reload
+sudo firewall-cmd --zone=FedoraWorkstation --list-ports
+```
+
+Если LAN-интерфейс относится к другой zone, заменить имя zone на фактическое.
+
+Проверить, что старые порты больше не слушаются:
+
+```bash
+sudo ss -lntp | grep -E ':(3000|2222)[[:space:]]' || echo forgejo-ports-closed
+```
+
+### 17.6. Опционально удалить неиспользуемый образ
+
+Посмотреть, остался ли образ Forgejo:
+
+```bash
+sudo docker image ls codeberg.org/forgejo/forgejo
+```
+
+Если он больше не используется ни одним контейнером:
+
+```bash
+sudo docker image rm codeberg.org/forgejo/forgejo:15
+```
+
+Это освобождает только место образа и не затрагивает GitLab.
+
+### 17.7. Очистить рабочий компьютер и документацию
+
+На Windows удалить устаревший SSH host key:
+
+```powershell
+ssh-keygen -R "[192.168.100.220]:2222"
+```
+
+Из `%USERPROFILE%\.ssh\config` удалить только правило для Forgejo и `id_ed25519_forgejo`. Сам private key удалять лишь после проверки, что он не применяется где-либо ещё.
+
+В локальных репозиториях проверить remotes:
+
+```powershell
+git remote -v
+```
+
+Удалить или заменить только remote, ведущий на `192.168.100.220:2222`:
+
+```powershell
+git remote remove forgejo
+```
+
+В [реестре портов](../../Ports.md) удалить назначения Forgejo `3000` и `2222` либо пометить их освобождёнными. Ссылки на Forgejo в Jenkins и старой CI/CD-инструкции сохранять до завершения перехода на GitLab Runner только как историческую документацию, а не как действующую конфигурацию.
+
+### 17.8. Финальная проверка
+
+```bash
+sudo test ! -e /srv/forgejo && echo directory-ok
+sudo docker ps -a --filter name='^/forgejo$'
+sudo docker network inspect infrastructure >/dev/null && echo infrastructure-network-ok
+sudo docker compose -f /srv/postgres-main/compose.yaml ps
+```
+
+Ожидается:
+
+- `/srv/forgejo` отсутствует;
+- контейнер Forgejo отсутствует;
+- база и роль `forgejo` отсутствуют;
+- порты `3000` и `2222` закрыты;
+- `postgres-main` продолжает работать;
+- сеть `infrastructure` продолжает существовать;
+- GitLab доступен независимо от удалённого окружения Forgejo.

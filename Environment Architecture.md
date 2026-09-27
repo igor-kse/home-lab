@@ -10,7 +10,7 @@
 
 - проекты будут крутиться локально на отдельном ноутбуке под Fedora headless;
 - железо: Intel Core Ultra 155H, 64 GB DDR5;
-- из постоянных сервисов сейчас есть PostgreSQL;
+- ранее были подготовлены PostgreSQL, Forgejo, Jenkins и SonarQube; целевая схема мигрирует на GitLab CE и GitLab Runner;
 - сценарий - личная разработка, эксперименты с агентами, CI/CD-практика и локальный деплой нескольких проектов;
 - важны простота, локальность, понятность и низкая стоимость обслуживания.
 
@@ -20,31 +20,25 @@
 
 Для хранения кода, истории изменений, веток и code review нужен локальный Git-сервер.
 
-Рекомендуемый продукт: `Forgejo`.
+Рекомендуемый продукт: `GitLab Community Edition`.
 
-Forgejo - легковесная self-hosted платформа для Git-репозиториев. Она дает веб-интерфейс к коду, pull requests, issues, milestones, labels, wiki, пользователей и SSH-ключи. По смыслу это локальная альтернатива GitHub/GitLab, но заметно проще и легче.
+GitLab CE - self-hosted Git-платформа с привычным интерфейсом репозиториев, merge requests, issues, milestones, package/container registry, environments и встроенным GitLab CI/CD. Для текущего владельца стенда GitLab привычнее Forgejo/Gitea по рабочим процессам и визуальному языку.
 
-Альтернатива: `Gitea`.
+GitLab тяжелее легковесных Git-серверов и требует больше внимания к обновлениям и backup/restore. На имеющемся ноутбуке с 64 GB RAM эта нагрузка допустима. Выбор сделан в пользу цельного и знакомого developer experience, а также практики с востребованной GitLab-экосистемой.
 
-Gitea очень близка по назначению и архитектуре. Forgejo можно воспринимать как более community-oriented вариант того же класса решений.
-
-Почему не GitLab на старте:
-
-GitLab мощнее, но заметно тяжелее. Он полезен, когда нужны корпоративные workflow, сложные права, registry, package registry, развитые merge request policies, environments и большая команда. Для локального прототипа это избыточно.
+Forgejo и Gitea остаются легкими альтернативами, если ресурсы или простота сопровождения станут важнее интегрированного UX.
 
 ### 2.2. CI/CD
 
 Для автоматического запуска проверок, сборки и деплоя нужен CI/CD-сервис.
 
-Рекомендуемый продукт: `Jenkins`.
+Рекомендуемые компоненты: `GitLab CI/CD` и self-managed `GitLab Runner`.
 
-Jenkins - self-hosted CI/CD-система для запуска pipeline-ов, тестов, сборок, Docker-задач и деплоя. Он подключается к Forgejo/Gitea через webhook: push или pull request запускает Jenkins job, а логика сборки хранится в `Jenkinsfile`.
+GitLab хранит логику pipeline в `.gitlab-ci.yml`, создает jobs по push, merge request, tag, schedule или ручному запуску. GitLab Runner - это отдельный исполнитель, который забирает jobs и выполняет тесты, Gradle/Node-сборки, SonarQube analysis, Docker build и deploy. На старте достаточно одного Runner с Docker executor и `concurrent = 1`.
 
-Почему Jenkins на старте:
+Jenkins уже знаком владельцу стенда по коммерческому проекту, а в текущей локальной схеме уже были проработаны `Jenkinsfile`, controller/agent, SonarQube Quality Gate и deploy с rollback. Переход на GitLab CI/CD выбран не потому, что Jenkins перестал быть полезным, а чтобы освоить вторую востребованную CI/CD-модель и расширить практический кругозор.
 
-Для одного маленького проекта Jenkins может быть тяжелее, чем нужно. Но для 5-7 пет-проектов, активной практики CI/CD, экспериментов с агентами и переиспользования знакомых подходов Jenkins снижает трение. Его нужно держать минимальным: один controller, 1-2 executors, ограниченный набор plugins, declarative `Jenkinsfile`, Docker-based builds и строгая cleanup/retention policy.
-
-Легкие CI-системы можно рассмотреть позже, если Jenkins окажется избыточным. На текущем этапе основной выбор - Jenkins.
+Старые Jenkins pipeline следует сохранить как референс на время миграции, но не держать Jenkins и GitLab CI постоянно как два равноправных pipeline для одного проекта.
 
 ### 2.3. Runtime / deployment
 
@@ -66,7 +60,7 @@ Kubernetes решает задачи оркестрации множества �
 
 Рекомендуемый продукт: `Caddy`.
 
-Caddy принимает HTTP/HTTPS-запросы и направляет их в нужный сервис: pet-проект, Forgejo, Jenkins, tracker. У него простой конфиг и хорошая автоматизация TLS, если позже понадобится внешний домен.
+Caddy принимает HTTP/HTTPS-запросы и направляет их в нужный сервис: pet-проект, GitLab или tracker. У него простой конфиг и хорошая автоматизация TLS, если позже понадобится внешний домен.
 
 Альтернатива: `Traefik`.
 
@@ -80,12 +74,13 @@ Traefik удобен, когда много контейнеров и хочет
 
 Рекомендуемый продукт: `PostgreSQL`.
 
-PostgreSQL уже есть в окружении и хорошо подходит для Forgejo, инфраструктурных сервисов и спокойных pet-проектов. Для старта можно держать несколько отдельных баз внутри одного основного PostgreSQL-инстанса:
+PostgreSQL уже есть в окружении и хорошо подходит для пет-проектов и некоторых вспомогательных сервисов. Для старта можно держать несколько отдельных баз внутри одного основного PostgreSQL-инстанса:
 
 - отдельные базы pet-проектов;
-- база Forgejo;
 - база tracker, если он будет отдельным;
 - технические базы для CI или вспомогательных сервисов, если потребуется.
+
+GitLab на первом этапе стоит оставить со своими bundled PostgreSQL и Redis внутри GitLab stack. Это упрощает первую установку, обновления и восстановление; миграция на общий PostgreSQL для личного стенда не даёт заметной пользы.
 
 Важно: базы должны быть логически разделены, даже если физически живут в одном PostgreSQL.
 
@@ -101,17 +96,17 @@ PostgreSQL уже есть в окружении и хорошо подходи�
 
 Возможные варианты позже:
 
-- встроенный registry, если выбран GitLab;
+- встроенный GitLab Container Registry - основной целевой вариант;
 - отдельный `registry:2`;
-- registry в Forgejo/Gitea-экосистеме, если выбранный вариант удобно поддерживает packages.
+- registry вне GitLab, если позже появится реальная потребность отделить хранение образов.
 
 ### 2.7. Task tracking
 
 Для планирования задач, багов и фич нужен трекер.
 
-Рекомендуемый стартовый подход: `Forgejo Issues`.
+Рекомендуемый стартовый подход: `GitLab Issues`.
 
-Issues внутри Forgejo позволяют держать задачи рядом с кодом. Для прототипа этого достаточно: можно заводить фичи, баги, технический долг, ставить labels, milestones и связывать задачи с pull requests.
+Issues внутри GitLab позволяют держать задачи рядом с кодом. Для прототипа этого достаточно: можно заводить фичи, баги, технический долг, ставить labels, milestones и связывать задачи с merge requests.
 
 Если станет тесно: `Plane`.
 
@@ -138,7 +133,7 @@ Jira мощная, но тяжелая по процессу и админист
 - PostgreSQL dumps;
 - директории с uploaded files;
 - конфиги Docker Compose;
-- данные Forgejo;
+- GitLab application backup, конфигурацию и secrets file;
 - репозитории;
 - секреты и `.env`-файлы, но с осторожным доступом.
 
@@ -153,8 +148,8 @@ Fedora headless laptop
   ├─ Docker Compose
   ├─ systemd
   ├─ Caddy
-  ├─ Forgejo
-  ├─ Jenkins
+  ├─ GitLab CE
+  ├─ GitLab Runner
   └─ local pet projects
 ```
 
@@ -176,39 +171,42 @@ User / browser
 Caddy
   ├─ app1.local     -> pet project 1
   ├─ app2.local     -> pet project 2
-  ├─ git.local      -> Forgejo
-  ├─ ci.local       -> Jenkins
+  ├─ git.local      -> GitLab
   └─ tracker.local  -> Plane, если понадобится
 
 PostgreSQL
   ├─ project1_db
   ├─ project2_db
-  ├─ forgejo_db
   └─ plane_db, если понадобится
+
+GitLab internal data
+  ├─ bundled PostgreSQL
+  ├─ Redis
+  └─ repositories, artifacts, uploads and registry data
 
 Docker Compose
   ├─ project 1 stack
   ├─ project 2 stack
   ├─ project N stack
-  ├─ Forgejo
-  └─ Jenkins
+  ├─ GitLab CE
+  └─ GitLab Runner
 ```
 
 ## 5. Как будет выглядеть рабочий процесс
 
 ### 5.1. Разработка
 
-1. Код хранится в Forgejo.
+1. Код хранится в GitLab.
 2. Для новой фичи создается issue.
 3. Под задачу создается ветка.
 4. Код пишется локально.
-5. Изменения отправляются в Forgejo.
-6. Открывается pull request или сразу merge, если проект пока ведется одним человеком.
+5. Изменения отправляются в GitLab.
+6. Открывается merge request или выполняется прямой merge, если проект пока ведется одним человеком.
 
 ### 5.2. Проверки
 
-1. Push в репозиторий запускает Jenkins job через Forgejo/Gitea-compatible webhook.
-2. Jenkins читает `Jenkinsfile` и выполняет тесты и базовые проверки.
+1. Push или merge request запускает GitLab pipeline.
+2. GitLab читает `.gitlab-ci.yml`, а GitLab Runner выполняет тесты и базовые проверки.
 3. Если проверки прошли, можно собирать Docker-образ.
 4. Если проверки упали, задача возвращается в разработку.
 
@@ -235,8 +233,8 @@ Docker Compose
 - Docker;
 - Docker Compose;
 - Caddy;
-- Forgejo;
-- Jenkins;
+- GitLab CE;
+- GitLab Runner;
 - базовые backup scripts;
 - первый pet-проект;
 - PostgreSQL, если текущий инстанс подходит для такого использования.
@@ -246,7 +244,6 @@ Docker Compose
 - Plane;
 - Docker Registry;
 - Kubernetes;
-- GitLab;
 - полноценный мониторинг;
 - сложную систему секретов.
 
@@ -254,7 +251,7 @@ Docker Compose
 
 ### 7.1. Plane
 
-Добавить, если задач станет много и Forgejo Issues перестанет хватать.
+Добавить, если задач станет много и GitLab Issues перестанет хватать.
 
 Признаки, что пора:
 
@@ -286,48 +283,36 @@ Docker Compose
 
 Для старта это не обязательно.
 
-## 8. Почему не GitLab на старте
+## 8. Осознанные компромиссы GitLab
 
-GitLab технически можно поднять на имеющемся ноутбуке. Железа хватит.
+GitLab технически можно поднять на имеющемся ноутбуке; CPU и 64 GB RAM для личного стенда достаточны. Плата за более цельный интерфейс и встроенный CI/CD:
 
-Но проблема не в железе, а в стоимости сопровождения:
+- больше фонового потребления RAM и CPU;
+- больше внутренних компонентов;
+- строже требования к порядку обновлений;
+- сложнее backup/restore, включая отдельное сохранение конфига и secrets;
+- больше дискового роста от artifacts, registry и package data.
 
-- GitLab сам по себе большой комбайн;
-- он включает много компонентов сразу;
-- сложнее backup/restore;
-- сложнее обновления и диагностика;
-- больше поверхностей для поломок;
-- больше фонового потребления ресурсов;
-- GitLab CI тянет в GitLab-way, а текущая цель - практиковать Jenkins.
-
-Если очень хочется GitLab, лучше брать GitLab без Jenkins и использовать GitLab CI.
-
-Для текущей стадии разумнее начать с меньшего и более подходящего стека:
-
-```text
-Forgejo + Jenkins + Docker Compose + Caddy
-```
-
-Это достаточно взрослая личная платформа для 5-7 pet-проектов, но без ощущения, что ради домашних экспериментов поднят маленький корпоративный дата-центр.
+Эти затраты приняты осознанно: GitLab привычнее в ежедневной работе, а миграция Jenkins pipeline в `.gitlab-ci.yml` даст новый практический опыт. Если GitLab окажется слишком тяжёлым в сопровождении, вернуться к Forgejo/Gitea технически возможно, но они больше не являются стартовой рекомендацией.
 
 ## 9. Предлагаемое решение
 
 Для первого прототипа принять следующий вариант:
 
 ```text
-Code hosting: Forgejo
-Tracking: Forgejo Issues
-CI/CD: Jenkins
+Code hosting: GitLab CE
+Tracking: GitLab Issues
+CI/CD orchestration: GitLab CI/CD
+CI/CD execution: self-managed GitLab Runner with Docker executor
 Deployment: Docker Compose
 Service supervisor: systemd
 Reverse proxy: Caddy
-Database: PostgreSQL
+Project databases: PostgreSQL
+GitLab database/cache: bundled PostgreSQL and Redis
 Backups: restic или BorgBackup
 ```
 
-Plane не ставить сразу. Вернуться к нему после первых недель работы, если issues внутри Forgejo станут тесными.
-
-GitLab не ставить на первом этапе. Вернуться к нему только если появятся причины, которых нет в легком стеке: сложные права, несколько команд, встроенный registry как обязательное требование, enterprise-style merge workflow или необходимость жить именно в GitLab-экосистеме.
+Plane не ставить сразу. Вернуться к нему после первых недель работы, если GitLab Issues станут тесными.
 
 ## 10. Минимальная дорожная карта внедрения
 
@@ -337,7 +322,7 @@ GitLab не ставить на первом этапе. Вернуться к �
 
 ### Шаг 2. Git и задачи
 
-Поднять Forgejo, создать первые репозитории pet-проектов, включить issues, завести базовые milestones:
+Поднять GitLab CE, создать первые репозитории pet-проектов, включить issues, завести базовые milestones:
 
 - MVP / first release;
 - Infrastructure;
@@ -346,7 +331,7 @@ GitLab не ставить на первом этапе. Вернуться к �
 
 ### Шаг 3. CI
 
-Поднять Jenkins и подключить его к Forgejo через webhook.
+Поднять и зарегистрировать self-managed GitLab Runner с Docker executor. Начать с одного параллельного job (`concurrent = 1`).
 
 Первый pipeline должен делать только базовое:
 
@@ -355,21 +340,23 @@ GitLab не ставить на первом этапе. Вернуться к �
 - запустить тесты;
 - проверить сборку.
 
+Логика хранится в `.gitlab-ci.yml`. Первым мигрируется один реальный Jenkins pipeline; исходный `Jenkinsfile` сохраняется как референс до успешной контрольной сборки.
+
 ### Шаг 4. Деплой первого проекта
 
 Описать первый pet-проект в Docker Compose.
 
-На первом этапе деплой может быть ручным или полуавтоматическим. После стабилизации добавить deploy job в Jenkins.
+На первом этапе деплой может быть ручным или полуавтоматическим. После стабилизации добавить deploy job в GitLab pipeline.
 
 ### Шаг 5. Бэкапы
 
-Настроить регулярные бэкапы PostgreSQL и данных Forgejo.
+Настроить регулярные бэкапы PostgreSQL проектов и GitLab: application backup, конфигурация, secrets и registry data, если registry включён.
 
 Проверить не только создание бэкапа, но и восстановление на тестовую директорию или тестовую базу.
 
 ### Шаг 6. Решение по отдельному трекеру
 
-После 1-2 недель работы решить, хватает ли Forgejo Issues.
+После 1-2 недель работы решить, хватает ли GitLab Issues.
 
 Если хватает - ничего не добавлять.
 
@@ -392,20 +379,20 @@ GitLab не ставить на первом этапе. Вернуться к �
 Стартовое решение:
 
 ```text
-Forgejo + Jenkins + Docker Compose + Caddy + PostgreSQL
+GitLab CE + GitLab Runner + Docker Compose + Caddy + PostgreSQL
 ```
 
 Трекинг:
 
 ```text
-сначала Forgejo Issues,
+сначала GitLab Issues,
 потом Plane, если станет тесно
 ```
 
 Не брать на старте:
 
 ```text
-GitLab + Kubernetes + Jira + heavy monitoring
+Kubernetes + Jira + heavy monitoring
 ```
 
-Причина: текущая цель - личная локальная платформа для нескольких pet-проектов, активной разработки и практики CI/CD, а не тяжелая корпоративная инфраструктура.
+Причина: GitLab закрывает Git hosting, tracking и CI/CD в одном привычном интерфейсе, а GitLab Runner даёт новую для владельца стенда CI/CD-практику. Kubernetes, отдельный tracker и тяжёлый monitoring по-прежнему не нужны.

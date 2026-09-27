@@ -662,7 +662,7 @@ current_user | current_database
 forgejo      | forgejo
 ```
 
-Этот пароль понадобится в `/srv/forgejo/.env` при выполнении инструкции [Forgejo](../1-git-repository/Forgejo.md).
+Этот пароль понадобится в `/srv/forgejo/.env` при выполнении инструкции [Forgejo](../1-git-repository/%5BDeprecated%5D%20Forgejo.md).
 
 ---
 
