@@ -14,7 +14,7 @@ Forgejo → Jenkins agent → build/test → SonarQube → Quality Gate → pack
 
 Перед началом должны быть завершены:
 
-- [установка Jenkins](../2-cicd/Jenkins/Jenkins.md);
+- [установка Jenkins](../2-cicd/%5BDeprecated%5D%20Jenkins/Jenkins.md);
 - [установка и первичная настройка SonarQube](../3-sonarqube/SonarQube.md);
 - настройка Forgejo по инструкции проекта инфраструктуры;
 - подключение Jenkins agent с Docker CLI и доступом к Docker socket.
@@ -642,7 +642,7 @@ sudo chown -R <agent-uid>:<agent-gid> /srv/jenkins/cache/<cache-name>
 
 ## 16. Ссылки
 
-- [Jenkins: основная инструкция](../2-cicd/Jenkins/Jenkins.md)
+- [Jenkins: основная инструкция](../2-cicd/%5BDeprecated%5D%20Jenkins/Jenkins.md)
 - [SonarQube: установка и подключение](../3-sonarqube/SonarQube.md)
 - [Jenkins Pipeline: Stage View](https://plugins.jenkins.io/pipeline-stage-view/)
 - [Jenkins Declarative Pipeline syntax](https://www.jenkins.io/doc/book/pipeline/syntax/)
