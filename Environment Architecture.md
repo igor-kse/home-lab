@@ -77,10 +77,11 @@ Traefik удобен, когда много контейнеров и хочет
 PostgreSQL уже есть в окружении и хорошо подходит для пет-проектов и некоторых вспомогательных сервисов. Для старта можно держать несколько отдельных баз внутри одного основного PostgreSQL-инстанса:
 
 - отдельные базы pet-проектов;
-- база tracker, если он будет отдельным;
 - технические базы для CI или вспомогательных сервисов, если потребуется.
 
 GitLab на первом этапе стоит оставить со своими bundled PostgreSQL и Redis внутри GitLab stack. Это упрощает первую установку, обновления и восстановление; миграция на общий PostgreSQL для личного стенда не даёт заметной пользы.
+
+Plane также использует отдельный PostgreSQL и другие зависимости, создаваемые официальным Community Compose. На первом этапе он не подключается к `postgres-main`: self-contained stack проще обновлять и восстанавливать по штатной инструкции Plane.
 
 Важно: базы должны быть логически разделены, даже если физически живут в одном PostgreSQL.
 
@@ -104,13 +105,13 @@ GitLab на первом этапе стоит оставить со своим�
 
 Для планирования задач, багов и фич нужен трекер.
 
-Рекомендуемый стартовый подход: `GitLab Issues`.
+Рекомендуемый продукт: `Plane Community Edition`.
 
-Issues внутри GitLab позволяют держать задачи рядом с кодом. Для прототипа этого достаточно: можно заводить фичи, баги, технический долг, ставить labels, milestones и связывать задачи с merge requests.
+Plane - отдельный продуктовый tracker, близкий по ощущению к Linear/Jira. Он даёт projects, work items, states, cycles, modules, milestones и удобный backlog. Plane выбран потому, что его интерфейс уже знаком владельцу стенда и лучше подходит для планирования нескольких pet-проектов.
 
-Если станет тесно: `Plane`.
+Официальный Plane MCP Server позволяет coding agent читать и обновлять work items. Task tracking при этом не зависит от Git hosting: Plane хранит требования и статус, а GitLab остаётся системой repositories, branches, merge requests и CI/CD.
 
-Plane - более продуктовый трекер, ближе по ощущению к Linear/Jira. Он дает проекты, cycles, modules, issue workflow и более удобное планирование. Его стоит добавлять, когда простых issues уже не хватает.
+GitLab Issues остаются доступными для задач, которые имеет смысл держать непосредственно рядом с конкретным repository, но не являются основным backlog.
 
 Альтернатива: `Vikunja`.
 
@@ -150,13 +151,13 @@ Fedora headless laptop
   ├─ Caddy
   ├─ GitLab CE
   ├─ GitLab Runner
+  ├─ Plane
   └─ local pet projects
 ```
 
 Опционально позже:
 
 ```text
-  ├─ Plane
   ├─ Docker Registry
   ├─ Redis
   └─ restic/BorgBackup scheduled jobs
@@ -172,12 +173,17 @@ Caddy
   ├─ app1.local     -> pet project 1
   ├─ app2.local     -> pet project 2
   ├─ git.local      -> GitLab
-  └─ tracker.local  -> Plane, если понадобится
+  └─ tracker.local  -> Plane
 
-PostgreSQL
+postgres-main
   ├─ project1_db
-  ├─ project2_db
-  └─ plane_db, если понадобится
+  └─ project2_db
+
+Plane internal data
+  ├─ dedicated PostgreSQL
+  ├─ Valkey
+  ├─ RabbitMQ
+  └─ MinIO uploads
 
 GitLab internal data
   ├─ bundled PostgreSQL
@@ -189,7 +195,8 @@ Docker Compose
   ├─ project 2 stack
   ├─ project N stack
   ├─ GitLab CE
-  └─ GitLab Runner
+  ├─ GitLab Runner
+  └─ Plane
 ```
 
 ## 5. Как будет выглядеть рабочий процесс
@@ -197,11 +204,11 @@ Docker Compose
 ### 5.1. Разработка
 
 1. Код хранится в GitLab.
-2. Для новой фичи создается issue.
+2. Для новой фичи создаётся work item в Plane.
 3. Под задачу создается ветка.
 4. Код пишется локально.
 5. Изменения отправляются в GitLab.
-6. Открывается merge request или выполняется прямой merge, если проект пока ведется одним человеком.
+6. Открывается merge request в GitLab, а ссылка и результат проверок добавляются в Plane.
 
 ### 5.2. Проверки
 
@@ -235,13 +242,13 @@ Docker Compose
 - Caddy;
 - GitLab CE;
 - GitLab Runner;
+- Plane;
 - базовые backup scripts;
 - первый pet-проект;
 - PostgreSQL, если текущий инстанс подходит для такого использования.
 
 Сразу не обязательно ставить:
 
-- Plane;
 - Docker Registry;
 - Kubernetes;
 - полноценный мониторинг;
@@ -249,16 +256,15 @@ Docker Compose
 
 ## 7. Что добавить позже
 
-### 7.1. Plane
+### 7.1. Plane MCP и агентный workflow
 
-Добавить, если задач станет много и GitLab Issues перестанет хватать.
+После стабилизации Plane подключить официальный Plane MCP Server в локальном stdio-режиме. Первый этап остаётся интерактивным: пользователь явно просит coding agent взять конкретный work item. Автоматический dispatcher по webhook или state change добавлять только при реальной необходимости.
 
-Признаки, что пора:
+Инструкции:
 
-- хочется видеть отдельные roadmap/cycles;
-- задач много, labels уже не спасают;
-- нужно планировать не только код, но и продуктовые решения;
-- хочется отдельный интерфейс для backlog.
+- [исследование task tracking](preparation/5-task-tracking/TT%20research.md);
+- [установка Plane](preparation/5-task-tracking/Plane.md);
+- [подключение Plane MCP](preparation/5-task-tracking/Plane-MCP.md).
 
 ### 7.2. Docker Registry
 
@@ -301,7 +307,7 @@ GitLab технически можно поднять на имеющемся н
 
 ```text
 Code hosting: GitLab CE
-Tracking: GitLab Issues
+Tracking: Plane Community Edition
 CI/CD orchestration: GitLab CI/CD
 CI/CD execution: self-managed GitLab Runner with Docker executor
 Deployment: Docker Compose
@@ -312,7 +318,7 @@ GitLab database/cache: bundled PostgreSQL and Redis
 Backups: restic или BorgBackup
 ```
 
-Plane не ставить сразу. Вернуться к нему после первых недель работы, если GitLab Issues станут тесными.
+Plane разворачивается отдельным self-contained stack. GitLab Issues остаются вспомогательным инструментом, а не основным backlog.
 
 ## 10. Минимальная дорожная карта внедрения
 
@@ -322,12 +328,13 @@ Plane не ставить сразу. Вернуться к нему после 
 
 ### Шаг 2. Git и задачи
 
-Поднять GitLab CE, создать первые репозитории pet-проектов, включить issues, завести базовые milestones:
+Поднять GitLab CE, создать первые repositories и развернуть Plane. В Plane создать projects и базовые states:
 
-- MVP / first release;
-- Infrastructure;
-- Experiments;
-- Backlog.
+- Backlog;
+- Ready for agent;
+- In progress;
+- In review;
+- Done.
 
 ### Шаг 3. CI
 
@@ -350,24 +357,20 @@ Plane не ставить сразу. Вернуться к нему после 
 
 ### Шаг 5. Бэкапы
 
-Настроить регулярные бэкапы PostgreSQL проектов и GitLab: application backup, конфигурация, secrets и registry data, если registry включён.
+Настроить регулярные бэкапы PostgreSQL проектов, GitLab и Plane: application data, конфигурацию, secrets, uploads и registry data, если registry включён.
 
 Проверить не только создание бэкапа, но и восстановление на тестовую директорию или тестовую базу.
 
-### Шаг 6. Решение по отдельному трекеру
+### Шаг 6. Подключение Plane MCP
 
-После 1-2 недель работы решить, хватает ли GitLab Issues.
-
-Если хватает - ничего не добавлять.
-
-Если не хватает - поднять Plane как отдельный tracker.
+Создать отдельный Personal Access Token, запустить официальный Plane MCP Server локально через stdio и проверить чтение work item и добавление тестового комментария. Автоматический запуск coding agent по событию пока не настраивать.
 
 ## 11. Критерии хорошего результата
 
 Среда считается удачно собранной, если:
 
 - код хранится локально в Git и не зависит от внешних SaaS;
-- задачи можно вести рядом с кодом;
+- задачи ведутся в Plane и содержат ссылки на repository и merge request;
 - push запускает автоматические проверки;
 - каждый проект можно развернуть одной понятной командой или одним CI job;
 - после перезагрузки ноутбука сервисы поднимаются сами;
@@ -379,14 +382,14 @@ Plane не ставить сразу. Вернуться к нему после 
 Стартовое решение:
 
 ```text
-GitLab CE + GitLab Runner + Docker Compose + Caddy + PostgreSQL
+GitLab CE + GitLab Runner + Plane + Docker Compose + Caddy + PostgreSQL
 ```
 
 Трекинг:
 
 ```text
-сначала GitLab Issues,
-потом Plane, если станет тесно
+Plane для backlog и work items,
+GitLab для repositories, merge requests и CI/CD
 ```
 
 Не брать на старте:
@@ -395,4 +398,4 @@ GitLab CE + GitLab Runner + Docker Compose + Caddy + PostgreSQL
 Kubernetes + Jira + heavy monitoring
 ```
 
-Причина: GitLab закрывает Git hosting, tracking и CI/CD в одном привычном интерфейсе, а GitLab Runner даёт новую для владельца стенда CI/CD-практику. Kubernetes, отдельный tracker и тяжёлый monitoring по-прежнему не нужны.
+Причина: GitLab закрывает Git hosting и CI/CD, Plane даёт отдельный удобный backlog и официальный MCP для coding agent, а GitLab Runner обеспечивает практику self-managed CI/CD. Kubernetes, Jira и тяжёлый monitoring по-прежнему не нужны.

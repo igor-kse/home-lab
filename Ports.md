@@ -15,6 +15,8 @@
 | Forgejo SSH | `192.168.100.220:2222/tcp` | `22/tcp` | LAN | legacy до удаления | Старый Git over SSH на время миграции |
 | Jenkins Web | `192.168.100.220:8080/tcp` | `8080/tcp` | LAN | legacy до замены | Старый CI/CD на время переноса pipeline в GitLab CI/CD |
 | SonarQube Web | `192.168.100.220:9000/tcp` | `9000/tcp` | LAN; позднее через Caddy | зарезервирован | Web UI, API и приём результатов анализа от CI jobs |
+| Plane Web | `0.0.0.0:3001/tcp` | `80/tcp` | только доверенная LAN-зона firewalld; позднее через Caddy | утверждён, не развёрнут | Web UI и API task tracker; official Compose proxy публикуется в host mode |
+| Plane HTTPS | `0.0.0.0:3443/tcp` | `443/tcp` | закрыт firewall на первом этапе | зарезервирован | Резерв встроенного proxy Plane; первый этап использует HTTP `3001` |
 | postgres-main | `192.168.100.220:15432/tcp` | `5432/tcp` | LAN | действует | pgAdmin и другие внешние клиенты PostgreSQL |
 | postgres-main | не публикуется отдельно | `postgres-main:5432` | внутренняя Docker-сеть `infrastructure` | действует | Контейнерные приложения с отдельными ролями и базами |
 
@@ -42,7 +44,6 @@ Self-managed GitLab Runner не требует входящего host port: Run
 | Caddy HTTP | `80/tcp` | план |
 | Caddy HTTPS | `443/tcp` | план |
 | Pet project web | `18080/tcp` | архитектурный пример, не утверждён |
-| Plane | `3001/tcp` | архитектурный пример, не утверждён |
 
 После внедрения Caddy прямой LAN-доступ к web-портам приложений может быть закрыт. В таком случае в разделе утверждённых назначений останутся `80/443` для Caddy, а внутренние порты сервисов будут доступны только через Docker-сети.
 
@@ -62,8 +63,10 @@ Git-over-SSH не проксируется обычной HTTP-конфигур�
 
 - [Fedora: первоначальная настройка](preparation/0-server-initial/Fedora%20commands.md)
 - [postgres-main](preparation/0-server-initial/Postgres-main.md)
-- [Forgejo](preparation/1-git-repository/Forgejo.md)
-- [Jenkins](preparation/2-jenkins/Jenkins.md)
+- [Forgejo — deprecated](preparation/1-git-repository/%5BDeprecated%5D%20Forgejo.md)
+- [Jenkins](preparation/2-cicd/Jenkins/Jenkins.md)
 - [SonarQube](preparation/3-sonarqube/SonarQube.md)
 - [CI/CD integration — deprecated](preparation/4-ci-cd-integration/%5BDeprecated%5D%20CI-CD-integration.md)
+- [Plane](preparation/5-task-tracking/Plane.md)
+- [Plane MCP](preparation/5-task-tracking/Plane-MCP.md)
 - [Reverse proxy](Reverse-proxy.md)

@@ -425,16 +425,46 @@ wsl --terminate AgentLab
 1. Принимает только `codex` или `claude`.
 2. По умолчанию использует текущий каталог PowerShell как проект; путь также можно явно передать через `-ProjectPath`.
 3. Разрешает только существующий каталог внутри `E:\workspace`.
-4. Синхронизирует одновременный старт и завершение launcher-процессов через Windows mutex.
-5. От имени `root` подключает выбранный Windows-каталог в отдельное пространство агента: `/workspace/codex/...` или `/workspace/claude/...`.
-6. Запускает CLI от пользователя `engineer`; Codex и Claude могут одновременно работать с одним проектом или с разными проектами.
-7. В блоке `finally` снимает mount только своей сессии даже после ошибки или `Ctrl+C`.
-8. Завершает весь дистрибутив только после закрытия последней активной проектной сессии.
+4. Через необязательный параметр `-Mcp` включает только MCP из доверенного allowlist скрипта.
+5. Для Plane требует отдельный `-PlaneSlug`, проверяет его формат и передаёт только этот несекретный параметр текущей сессии.
+6. Для Codex включает выбранные MCP поверх выключенной по умолчанию конфигурации; для Claude передаёт строгий набор JSON-конфигураций.
+7. Синхронизирует одновременный старт и завершение launcher-процессов через Windows mutex.
+8. От имени `root` подключает выбранный Windows-каталог в отдельное пространство агента: `/workspace/codex/...` или `/workspace/claude/...`.
+9. Запускает CLI от пользователя `engineer`; Codex и Claude могут одновременно работать с одним проектом или с разными проектами.
+10. В блоке `finally` снимает mount только своей сессии даже после ошибки или `Ctrl+C` и завершает дистрибутив после закрытия последней сессии.
 
 Создать каталог:
 
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\tools' -Force
+```
+
+Один раз создать внутри `AgentLab` пустую MCP-конфигурацию для Claude. Она нужна, чтобы запуск без `-Mcp` действительно не подхватывал MCP из других scopes. Войти от `engineer`:
+
+```powershell
+wsl -d AgentLab -u engineer
+```
+
+В Linux выполнить:
+
+```bash
+mkdir -p "$HOME/.config/agent-mcp"
+```
+
+```bash
+chmod 700 "$HOME/.config/agent-mcp"
+```
+
+```bash
+printf '%s\n' '{"mcpServers":{}}' > "$HOME/.config/agent-mcp/empty.json"
+```
+
+```bash
+chmod 600 "$HOME/.config/agent-mcp/empty.json"
+```
+
+```bash
+exit
 ```
 
 Создать файл `E:\WSL\tools\startAgent.ps1` со следующим содержимым:
@@ -447,7 +477,14 @@ param(
     [string] $Agent,
 
     [Parameter()]
-    [string] $ProjectPath = (Get-Location).Path
+    [string] $ProjectPath = (Get-Location).Path,
+
+    [Parameter()]
+    [ValidateSet('plane')]
+    [string[]] $Mcp = @(),
+
+    [Parameter()]
+    [string] $PlaneSlug
 )
 
 $ErrorActionPreference = 'Stop'
@@ -455,6 +492,92 @@ $ErrorActionPreference = 'Stop'
 $Distro = 'AgentLab'
 $LinuxUser = 'engineer'
 $AllowedRoot = 'E:\workspace'
+$McpRoot = "/home/$LinuxUser/.config/agent-mcp"
+
+# Add a name here only after its env file and Claude JSON have been reviewed.
+# The same name must also have a disabled-by-default entry in Codex config.
+$McpDefinitions = @{
+    plane = @{
+        EnvFile       = "$McpRoot/plane/env"
+        Runner        = "$McpRoot/plane/run"
+        ClaudeConfig  = "$McpRoot/plane/claude.json"
+        CodexOverride = 'mcp_servers.plane.enabled=true'
+    }
+}
+
+$selectedMcp = @($Mcp | Sort-Object -Unique)
+$planeSelected = $selectedMcp -contains 'plane'
+$planeSlugProvided = $PSBoundParameters.ContainsKey('PlaneSlug')
+
+if ($planeSelected -and [string]::IsNullOrWhiteSpace($PlaneSlug)) {
+    throw "PlaneSlug is required when MCP 'plane' is selected."
+}
+
+if (-not $planeSelected -and $planeSlugProvided) {
+    throw "PlaneSlug can only be used together with '-Mcp plane'."
+}
+
+if ($planeSelected -and $PlaneSlug -notmatch '^[a-z0-9][a-z0-9-]*$') {
+    throw "PlaneSlug must contain only lowercase letters, digits, and hyphens."
+}
+
+$sessionEnvironment = ''
+if ($planeSelected) {
+    $sessionEnvironment = "export PLANE_WORKSPACE_SLUG='$PlaneSlug'; "
+}
+
+$codexOverrides = @()
+$claudeConfigs = @()
+
+foreach ($mcpName in $selectedMcp) {
+    if (-not $McpDefinitions.ContainsKey($mcpName)) {
+        throw "MCP '$mcpName' is not present in the trusted launcher registry."
+    }
+
+    $definition = $McpDefinitions[$mcpName]
+
+    & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -r $definition.EnvFile
+    if ($LASTEXITCODE -ne 0) {
+        throw "MCP '$mcpName' environment file is missing or unreadable: $($definition.EnvFile)"
+    }
+
+    & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -x $definition.Runner
+    if ($LASTEXITCODE -ne 0) {
+        throw "MCP '$mcpName' runner is missing or not executable: $($definition.Runner)"
+    }
+
+    $codexOverrides += "-c $($definition.CodexOverride)"
+
+    if ($Agent -eq 'claude') {
+        & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -r $definition.ClaudeConfig
+        if ($LASTEXITCODE -ne 0) {
+            throw "MCP '$mcpName' Claude config is missing or unreadable: $($definition.ClaudeConfig)"
+        }
+
+        $claudeConfigs += "'$($definition.ClaudeConfig)'"
+    }
+}
+
+if ($Agent -eq 'codex') {
+    $agentCommand = $sessionEnvironment + 'exec codex'
+    if ($codexOverrides.Count -gt 0) {
+        $agentCommand += ' ' + ($codexOverrides -join ' ')
+    }
+}
+else {
+    if ($claudeConfigs.Count -eq 0) {
+        $emptyClaudeConfig = "$McpRoot/empty.json"
+        & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -r $emptyClaudeConfig
+        if ($LASTEXITCODE -ne 0) {
+            throw "Empty Claude MCP config is missing or unreadable: $emptyClaudeConfig"
+        }
+        $claudeConfigs = @("'$emptyClaudeConfig'")
+    }
+
+    $agentCommand = $sessionEnvironment +
+        'exec claude --strict-mcp-config --mcp-config ' +
+        ($claudeConfigs -join ' ')
+}
 
 $allowedFull = [System.IO.Path]::GetFullPath($AllowedRoot).TrimEnd('\')
 $projectItem = Get-Item -LiteralPath $ProjectPath -ErrorAction Stop
@@ -479,6 +602,10 @@ Write-Host "Agent:   $Agent"
 Write-Host "Project: $projectFull"
 Write-Host "Mount:   $MountPoint"
 Write-Host "Distro:  $Distro"
+Write-Host "MCP:     $(if ($selectedMcp.Count) { $selectedMcp -join ', ' } else { 'none' })"
+if ($planeSelected) {
+    Write-Host "Plane:   $PlaneSlug"
+}
 
 $SessionMutex = [System.Threading.Mutex]::new(
     $false,
@@ -561,7 +688,7 @@ try {
         --distribution $Distro `
         --user $LinuxUser `
         --cd $MountPoint `
-        --exec bash -lc "exec $Agent"
+        --exec bash -lc $agentCommand
 
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "$Agent exited with code $LASTEXITCODE."
@@ -608,7 +735,13 @@ finally {
 }
 ```
 
-Почему скрипт не принимает произвольную команду: строка `$Agent` ограничена `ValidateSet`, поэтому через параметр нельзя передать дополнительную shell-команду.
+Почему скрипт не принимает произвольную команду: `$Agent` и каждый элемент `$Mcp` ограничены `ValidateSet`. Shell-команда строится только из констант доверенного registry, поэтому через параметры нельзя передать произвольную команду или путь к конфигурации.
+
+Почему Plane workspace выбирается при запуске: token и base URL хранятся один раз, а обязательный `-PlaneSlug` задаёт workspace только для текущей сессии. Launcher передаёт slug через environment, потому что это не secret; закрытый wrapper добавляет token непосредственно в environment дочернего MCP process. Codex или Claude не получает token через launcher.
+
+Для Claude launcher всегда использует `--strict-mcp-config`. Без `-Mcp` передаётся пустой доверенный config, поэтому Claude не подхватывает пользовательские или project-local MCP случайно. Для Codex все управляемые launcher-ом MCP должны быть объявлены с `enabled = false`; выбранные включаются через безопасный CLI override.
+
+Чтобы добавить следующий MCP, создать для него каталог `/home/engineer/.config/agent-mcp/<name>` с закрытым `env`, executable `run` и проверенным `claude.json`, добавить выключенную по умолчанию секцию `[mcp_servers.<name>]` в Codex config, затем расширить `ValidateSet` и `$McpDefinitions`. Специфичный session parameter добавлять отдельно с собственной проверкой, как `PlaneSlug`.
 
 Почему используется `wsl.exe -u root`: только Windows-скрипт создаёт mount. Процесс агента внутри WSL не может вызвать `wsl.exe`, потому что Windows interop отключён.
 
@@ -669,7 +802,7 @@ if ($toolsPath -notin ($env:Path -split ';')) {
 
 ## 12. Запуск ежедневной сессии
 
-Перейти в каталог проекта внутри `E:\workspace` и запустить нужного агента. По умолчанию launcher использует текущий каталог PowerShell как проект.
+Перейти в каталог проекта внутри `E:\workspace` и запустить нужного агента. По умолчанию launcher использует текущий каталог PowerShell как проект, а дополнительные MCP выключены.
 
 Codex:
 
@@ -691,10 +824,30 @@ cd 'E:\workspace\мой-проект'
 startAgent.ps1 -Agent claude
 ```
 
+Подключить Plane к текущей Codex-сессии и выбрать workspace:
+
+```powershell
+startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
+```
+
+Подключить Plane к текущей Claude-сессии с другим workspace:
+
+```powershell
+startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug work
+```
+
+`-PlaneSlug` обязателен вместе с `-Mcp plane` и запрещён без него. Launcher намеренно не принимает произвольное имя MCP, executable или JSON-файл с командной строки.
+
 При необходимости проект можно указать явно из любого текущего каталога:
 
 ```powershell
 startAgent.ps1 -Agent codex -ProjectPath 'E:\workspace\мой-проект'
+```
+
+Параметры можно сочетать:
+
+```powershell
+startAgent.ps1 -Agent claude -ProjectPath 'E:\workspace\мой-проект' -Mcp plane -PlaneSlug work
 ```
 
 В обоих вариантах launcher принимает только существующие каталоги проектов внутри `E:\workspace`.
@@ -946,6 +1099,10 @@ wsl --list --verbose
 - [ ] `/mnt/c` и `/mnt/e` отсутствуют.
 - [ ] `cmd.exe` и `powershell.exe` не запускаются.
 - [ ] Launcher принимает проекты только из `E:\workspace`.
+- [ ] Launcher принимает только MCP из своего `ValidateSet` и registry.
+- [ ] Claude без `-Mcp` использует закрытый пустой `empty.json`.
+- [ ] Plane token не загружается через shell profile или environment агента; его читает только MCP runner.
+- [ ] `-Mcp plane` всегда используется с проверенным `-PlaneSlug`.
 - [ ] Во время сессии `findmnt -t drvfs` показывает только ожидаемые mounts в `/workspace/codex/` и `/workspace/claude/`.
 - [ ] После выхода `AgentLab` отсутствует в `wsl --list --running`.
 - [ ] У Codex и Claude включены встроенные подтверждения команд.
@@ -962,5 +1119,7 @@ wsl --list --verbose
 - [Microsoft: WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
 - [OpenAI: Codex CLI getting started](https://help.openai.com/en/articles/11096431)
 - [OpenAI: Codex CLI package and installer](https://www.npmjs.com/package/@openai/codex)
+- [OpenAI: Codex configuration reference](https://developers.openai.com/codex/config-reference)
 - [Anthropic: Claude Code quickstart](https://code.claude.com/docs/en/quickstart)
 - [Anthropic: Claude Code setup](https://code.claude.com/docs/en/setup)
+- [Anthropic: Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
