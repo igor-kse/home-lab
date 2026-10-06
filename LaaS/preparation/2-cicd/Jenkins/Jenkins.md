@@ -154,7 +154,7 @@ df -h / /srv /var/lib/docker
 - сервер — Fedora headless;
 - часовой пояс — `Asia/Tbilisi`;
 - RAM соответствует конфигурации ноутбука;
-- свободно не менее `150–200 GB`, как принято в [Headless Server Baseline](../../../Headless%20Server%20Baseline.md);
+- свободно не менее `150–200 GB`, как принято в [Headless Server Baseline](../../../../Headless%20Server%20Baseline.md);
 - файловая система не заполнена более чем на 85–90%.
 
 Jenkins controller сам по себе не является тяжёлым сервисом. Основной рост диска создают workspaces, build history, artifacts, Docker images и build cache.

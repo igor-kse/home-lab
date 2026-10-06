@@ -2,7 +2,7 @@
 
 ## 1. Цель и схема
 
-Подключить официальный Plane MCP Server к Codex CLI и Claude Code, которые запускаются внутри изолированного WSL-дистрибутива `AgentLab` по инструкции [WSL-setup.md](../../WSL-setup.md).
+Подключить официальный Plane MCP Server к Codex CLI и Claude Code, которые запускаются внутри изолированного WSL-дистрибутива `AgentLab` по инструкции [WSL-setup.md](../../../PC/WSL-setup.md).
 
 После настройки coding agent сможет читать Plane projects и work items, добавлять комментарии, менять state и сохранять результаты работы. Plane MCP не запускает агента и не предоставляет Git checkout: выбранный клиент получает repository через временный WSL mount, а MCP служит интерфейсом task tracker.
 
@@ -61,7 +61,7 @@ OAuth transport для self-hosted Plane требует OAuth application regist
 
 На рабочей станции:
 
-- `AgentLab` настроен по [WSL-setup.md](../../WSL-setup.md) как минимум до установки и входа в нужный CLI;
+- `AgentLab` настроен по [WSL-setup.md](../../../PC/WSL-setup.md) как минимум до установки и входа в нужный CLI;
 - внутри `AgentLab` установлен `curl`;
 - Codex или Claude запускается от непривилегированного пользователя `engineer`;
 - из WSL доступна LAN-сеть с Plane.

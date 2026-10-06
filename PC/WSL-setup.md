@@ -1,6 +1,6 @@
-# Hardened WSL-песочница для Codex CLI и Claude Code
+# Hardened WSL-нода для Codex CLI и Claude Code
 
-Эта инструкция создаёт отдельный WSL 2-дистрибутив, предназначенный только для запуска Codex CLI и Claude Code. Дистрибутив хранится на диске `E:`, не подключает Windows-диски автоматически, не запускает Windows-программы и получает доступ только к одному явно выбранному проекту на время сессии.
+Эта инструкция создаёт отдельный WSL 2-дистрибутив, предназначенный для самостоятельной работы Codex CLI и Claude Code. Дистрибутив хранится на диске `E:`, не подключает Windows-диски автоматически, не запускает Windows-программы и получает доступ только к одному явно выбранному проекту на время сессии. При этом агенту намеренно доступны Node.js/npm и Docker: он может устанавливать зависимости проекта, собирать frontend и самостоятельно запускать контейнеры и Docker Compose.
 
 ## 1. Что именно защищает эта схема
 
@@ -14,13 +14,14 @@
 - на время сессии подключается только конкретный каталог проекта;
 - при завершении каждой сессии снимается только её mount, а после последней сессии весь дистрибутив принудительно завершается.
 
-Это песочница от случайных или нежелательных действий Codex/Claude, а не защита от уязвимости ядра WSL или полного захвата системы с получением `root`.
+Это ограниченная рабочая нода, а не строгая песочница. Доступ к Docker socket позволяет агенту управлять Docker daemon, контейнерами, образами, сетями и volumes и фактически даёт повышенные полномочия внутри Docker/WSL-окружения. Launcher и WSL-настройки по-прежнему ограничивают прямой доступ к Windows-дискам, однако Docker Desktop может ослабить эту границу, если daemon разрешает bind mount каталогов хоста. Поэтому схема не защищает Docker daemon от действий агента и не рассчитана на запуск недоверенного кода без подтверждения.
 
 Агент всё равно сможет видеть:
 
 - свой подключённый проект и mounts других активных сессий в том же `AgentLab`;
 - свой Linux home, включая собственные настройки и токены;
 - обычные общедоступные системные файлы Linux;
+- Docker daemon и все доступные ему контейнеры, образы, сети и volumes;
 - интернет и доступные сетевые сервисы.
 
 ## 2. Итоговая схема
@@ -36,7 +37,9 @@ Windows
         WSL: /workspace/codex/<project>   → Codex CLI
              /workspace/claude/<project> → Claude Code
              │
-             └── оба процесса работают как engineer без sudo
+             ├── оба процесса работают как engineer без sudo
+             ├── Node.js 24 + npm через nvm
+             └── Docker CLI + Compose через Docker Desktop WSL integration
 ```
 
 ## 3. Требования
@@ -45,6 +48,7 @@ Windows
 - WSL из Microsoft Store или другая актуальная версия WSL;
 - NTFS-диск `E:`;
 - PowerShell с правами администратора для первоначальной установки;
+- Docker Desktop с включённым WSL 2 backend;
 - проекты находятся внутри `E:\workspace`;
 - резервная копия важных проектов существует отдельно от этой настройки.
 
@@ -134,15 +138,41 @@ wsl --list --verbose
 wsl --set-version AgentLab 2
 ```
 
-## 6. Сначала установить системные инструменты
+## 6. Установить системные инструменты и проектные runtime
 
-До удаления административных прав установить всё, что потребуется проектам. Войти как `root` из Windows:
+Статус на 4 октября 2026 года:
+
+- Docker Desktop обновлён с `4.67.0.222858` до `4.93.0.240920`; после обновления интеграция с `AgentLab` работает;
+- от пользователя `engineer` проверены Docker CLI `29.8.1`, Docker Compose `v5.5.1`, загрузка образа и успешный запуск `hello-world`;
+- Node.js 24 установлен через `nvm` для пользователя `engineer`;
+- npm установлен вместе с Node.js;
+- после включения WSL Integration фактическую версию Docker и доступ к daemon нужно подтвердить командами из подраздела «Проверка» ниже.
+
+Системные пакеты через `apt` устанавливаются только пользователем `root`. Пользователь `engineer` намеренно не состоит в группе `sudo`, поэтому команды `apt update` и `apt install` из shell с приглашением `engineer@...` завершатся ошибкой `Permission denied` / `are you root?`.
+
+Если сейчас открыт shell пользователя `engineer`, сначала выйти из WSL:
+
+```bash
+exit
+```
+
+Затем именно в **Windows PowerShell**, а не внутри WSL, войти в дистрибутив как `root`:
 
 ```powershell
 wsl -d AgentLab -u root
 ```
 
-В Linux выполнить:
+Убедиться, что текущий shell действительно запущен от `root`:
+
+```bash
+whoami
+```
+
+```bash
+id -u
+```
+
+Ожидаемый результат — `root` и UID `0`. Только после этого выполнить:
 
 ```bash
 apt update
@@ -176,7 +206,178 @@ java -version
 curl --version
 ```
 
-Не устанавливать Docker Desktop integration и не предоставлять пользователю `engineer` доступ к Docker socket. Обычный Docker socket фактически позволяет управлять системой с повышенными привилегиями.
+### Docker Desktop и WSL integration
+
+Docker устанавливается на стороне Windows. В PowerShell от имени администратора:
+
+```powershell
+wsl --update
+```
+
+```powershell
+winget install --exact --id Docker.DockerDesktop
+```
+
+```powershell
+wsl --shutdown
+```
+
+После установки:
+
+1. Запустить Docker Desktop.
+2. В **Settings → General** убедиться, что используется WSL 2 based engine. Если раздел WSL Integration отсутствует, сначала переключить Docker Desktop с Windows containers на Linux containers.
+3. Открыть **Settings → Resources → WSL Integration**.
+4. Включить интеграцию именно для `AgentLab`, а не только для default-дистрибутива.
+5. Нажать **Apply & Restart** и дождаться запуска Docker Desktop.
+
+В Windows PowerShell убедиться, что `AgentLab` работает как WSL 2:
+
+```powershell
+wsl --list --verbose
+```
+
+После применения настройки перезапустить пользовательский дистрибутив:
+
+```powershell
+wsl --terminate AgentLab
+```
+
+Затем снова открыть его от `engineer`:
+
+```powershell
+wsl -d AgentLab -u engineer
+```
+
+Если `docker` отвечает `command not found`, Docker CLI в дистрибутив не интегрирован. Не устанавливать в ответ `docker.io`, `docker` через Snap или `podman-docker`: это создаст второй, отличный от Docker Desktop, способ запуска контейнеров. Вместо этого повторно проверить WSL 2 backend, режим Linux containers и переключатель `AgentLab` в Docker Desktop.
+
+#### Восстановление после нулевого proxy-файла
+
+На 4 октября 2026 года в `AgentLab` диагностировано:
+
+```text
+-rw-r--r-- 1 root root 0 /mnt/wsl/docker-desktop/docker-desktop-user-distro
+```
+
+Mount `/mnt/wsl` имеет обычные `rw,relatime`, без `noexec`, поэтому hardened-настройки `automount=false` и `interop=false` не являются непосредственной причиной этой ошибки. Установлен Docker Desktop `4.67.0.222858`; в более новых версиях Docker исправлял ошибку WSL 2.6+ с нулевым proxy-бинарником, приводившую к `Permission denied` или `Exec format error`.
+
+Не исправлять права нулевого файла через `chmod`: исполнять в нём всё равно нечего. Закрыть Docker Desktop через **Quit Docker Desktop**, затем в Windows PowerShell обновить приложение:
+
+```powershell
+winget upgrade --exact --id Docker.DockerDesktop
+```
+
+После обновления полностью остановить WSL:
+
+```powershell
+wsl --shutdown
+```
+
+Запустить Docker Desktop, дождаться состояния Engine running, повторно включить **Settings → Resources → WSL Integration → AgentLab** и нажать **Apply & Restart**.
+
+Проверить, что proxy теперь ненулевой и исполняемый:
+
+```powershell
+wsl -d AgentLab -u root -- stat -c "mode=%A size=%s path=%n" /mnt/wsl/docker-desktop/docker-desktop-user-distro
+```
+
+Размер должен быть больше нуля, а mode должен содержать `x`. После этого повторить проверку Docker от `engineer`.
+
+#### Credential helper при отключённом Windows interop
+
+Docker Desktop может создать для пользователя `engineer` файл `~/.docker/config.json` с настройкой:
+
+```json
+{
+  "credsStore": "desktop.exe"
+}
+```
+
+При `interop=false` Linux-процесс не может запускать Windows helper `/usr/bin/docker-credential-desktop.exe`. В результате даже публичный `docker pull` или `docker run` завершается ошибкой `exec format error`.
+
+Для ноды без выполненного `docker login` удалить только свойство `credsStore`, сохранив исходный файл:
+
+```bash
+sed --in-place=.desktop-exe-backup -e /credsStore/d "$HOME/.docker/config.json"
+```
+
+После этого конфиг может иметь вид:
+
+```json
+{
+}
+```
+
+Резервная копия остаётся в `~/.docker/config.json.desktop-exe-backup`. На 4 октября 2026 года после этого изменения `docker run --rm hello-world` успешно выполнен от пользователя `engineer`.
+
+Не выполнять `docker login` до настройки Linux-native credential helper: без него Docker сохранит credential в `~/.docker/config.json` не в защищённом хранилище. Для публичных образов login не требуется.
+
+Интеграция намеренно предоставляет пользователю `engineer` доступ к Docker socket. Это принятое расширение полномочий самостоятельной ноды: агент сможет выполнять сборки, Testcontainers и `docker compose`, но также сможет изменять или удалять доступные Docker-ресурсы. Не подключать к контейнерам лишние каталоги Windows и не хранить в Docker Desktop ресурсы, которыми агент не должен управлять.
+
+Внешний контроль Docker-образов отложен до отдельного этапа. Его следует реализовать вне `AgentLab`, чтобы агент не мог изменить одновременно и образы, и механизм их контроля. Возможные правила — разрешённые registry, закрепление production-образов по digest, проверка происхождения/подписи и отдельный внешний inventory — нужно выбрать и описать отдельным решением. До этого момента образы, контейнеры и volumes, доступные через Docker Desktop, считаются изменяемыми агентом и не используются как доверенная граница безопасности.
+
+### Node.js 24 и npm через nvm
+
+Node.js устанавливается в home пользователя `engineer`, а не в системные каталоги. Сначала выйти из root-shell:
+
+```bash
+exit
+```
+
+Затем в PowerShell войти как `engineer`:
+
+```powershell
+wsl -d AgentLab -u engineer
+```
+
+В WSL выполнить:
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
+```
+
+```bash
+source "$HOME/.nvm/nvm.sh"
+```
+
+```bash
+nvm install 24
+```
+
+```bash
+nvm alias default 24
+```
+
+`npm` входит в поставку Node.js и отдельно через `apt` не устанавливается. `nvm` позволяет агенту использовать нужную проекту версию Node.js без `sudo`.
+
+### Проверка
+
+Закрыть и снова открыть WSL-сессию пользователя `engineer`, затем выполнить:
+
+```bash
+node --version
+```
+
+```bash
+npm --version
+```
+
+```bash
+docker --version
+```
+
+```bash
+docker compose version
+```
+
+```bash
+docker run --rm hello-world
+```
+
+Ожидается Node.js `v24.x`, рабочие Docker CLI и Compose, а также успешный запуск тестового контейнера. Для продолжения первоначальной настройки снова войти как `root`:
+
+```powershell
+wsl -d AgentLab -u root
+```
 
 В дальнейшем системные пакеты устанавливаются только вручную из Windows:
 
@@ -1106,7 +1307,10 @@ wsl --list --verbose
 - [ ] Во время сессии `findmnt -t drvfs` показывает только ожидаемые mounts в `/workspace/codex/` и `/workspace/claude/`.
 - [ ] После выхода `AgentLab` отсутствует в `wsl --list --running`.
 - [ ] У Codex и Claude включены встроенные подтверждения команд.
-- [ ] Docker socket агенту не доступен.
+- [ ] `node --version` показывает `v24.x`, а `npm --version` завершается успешно.
+- [x] `docker compose version` и `docker run --rm hello-world` работают от пользователя `engineer`.
+- [ ] Принято, что Docker socket даёт агенту повышенные полномочия внутри Docker/WSL-окружения.
+- [ ] Позже выбран и внедрён внешний контроль Docker-образов; до этого Docker-ресурсы ноды не считаются защищёнными от агента.
 - [ ] Существует резервная копия дистрибутива и отдельных проектов.
 
 ## Официальные источники
@@ -1117,6 +1321,10 @@ wsl --list --verbose
 - [Microsoft: File permissions for WSL](https://learn.microsoft.com/en-us/windows/wsl/file-permissions)
 - [Microsoft: WSL interop](https://learn.microsoft.com/en-us/windows/dev-environment/wsl-interop)
 - [Microsoft: WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
+- [Docker: WSL 2 backend on Windows](https://docs.docker.com/desktop/features/wsl/)
+- [Docker Desktop release notes](https://docs.docker.com/desktop/release-notes/)
+- [Node.js: download and package-manager options](https://nodejs.org/en/download)
+- [nvm: installation and update](https://github.com/nvm-sh/nvm#installing-and-updating)
 - [OpenAI: Codex CLI getting started](https://help.openai.com/en/articles/11096431)
 - [OpenAI: Codex CLI package and installer](https://www.npmjs.com/package/@openai/codex)
 - [OpenAI: Codex configuration reference](https://developers.openai.com/codex/config-reference)

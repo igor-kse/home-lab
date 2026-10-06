@@ -210,7 +210,7 @@ human-review-required
 
 - [Установка Plane](Plane.md)
 - [Подключение Plane MCP](Plane-MCP.md)
-- [Общая архитектура](../../Environment%20Architecture.md)
+- [Общая архитектура](../../../Environment%20Architecture.md)
 - [Реестр портов](../../Ports.md)
 - [GitLab](../1-git-repository/GitLab.md)
 

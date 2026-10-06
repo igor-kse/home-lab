@@ -213,7 +213,7 @@ Period: 2026-09-28 — 2026-09-30
 - [Принятое решение по task tracking](TT%20research.md)
 - [Установка Plane](Plane.md)
 - [Plane MCP](Plane-MCP.md)
-- [Архитектура окружения](../../Environment%20Architecture.md)
+- [Архитектура окружения](../../../Environment%20Architecture.md)
 - [Возможности TickTick](https://ticktick.com/features)
 - [Тарифы TickTick](https://ticktick.com/upgrade)
 - [TickTick Open API](https://developer.ticktick.com/docs/index.html#/openapi)
