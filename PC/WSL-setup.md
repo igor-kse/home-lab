@@ -1,453 +1,110 @@
-# Hardened WSL-нода для Codex CLI и Claude Code
+# WSL для агентов и разработки
 
-Эта инструкция создаёт отдельный WSL 2-дистрибутив, предназначенный для самостоятельной работы Codex CLI и Claude Code. Дистрибутив хранится на диске `E:`, не подключает Windows-диски автоматически, не запускает Windows-программы и получает доступ только к одному явно выбранному проекту на время сессии. При этом агенту намеренно доступны Node.js/npm и Docker: он может устанавливать зависимости проекта, собирать frontend и самостоятельно запускать контейнеры и Docker Compose.
+Обновлено: 28 октября 2026 года. Это целевая инструкция, а не отчёт о выполненной настройке: WSL и подключение IDE при обновлении документа не проверялись и не изменялись.
 
-## 1. Что именно защищает эта схема
+Основная схема: проекты клонируются из локального GitLab в Linux-файловую систему WSL 2; Git, JDK, сборки и IDE работают от engineer, агенты — от отдельного пользователя agent в выделенных локальных клонах. IntelliJ IDEA запускается в Windows и открывает WSL-проект. Дистрибутив больше не завершается при выходе из агента.
 
-Цель — ограничить обычные возможности AI-агентов:
+Предыдущая инструкция сохранена в [WSL-agent-only-legacy.md](WSL-agent-only-legacy.md). Её launcher с временными DrvFS mounts и автоматическим `wsl --terminate` НЕ подходит для совместной работы с IDE. Архив нужен для истории и диагностики, не для последовательного выполнения вместе с этой инструкцией.
 
-- агент работает как непривилегированный Linux-пользователь;
-- у агента нет `sudo` и возможности самостоятельно монтировать Windows-диски;
-- `C:`, `E:` и другие Windows-диски не появляются внутри WSL автоматически;
-- из WSL нельзя запускать `powershell.exe`, `cmd.exe` и другие Windows-программы;
-- Windows `PATH` не передаётся в Linux;
-- на время сессии подключается только конкретный каталог проекта;
-- при завершении каждой сессии снимается только её mount, а после последней сессии весь дистрибутив принудительно завершается.
+## 1. Архитектура и границы
 
-Это ограниченная рабочая нода, а не строгая песочница. Доступ к Docker socket позволяет агенту управлять Docker daemon, контейнерами, образами, сетями и volumes и фактически даёт повышенные полномочия внутри Docker/WSL-окружения. Launcher и WSL-настройки по-прежнему ограничивают прямой доступ к Windows-дискам, однако Docker Desktop может ослабить эту границу, если daemon разрешает bind mount каталогов хоста. Поэтому схема не защищает Docker daemon от действий агента и не рассчитана на запуск недоверенного кода без подтверждения.
-
-Агент всё равно сможет видеть:
-
-- свой подключённый проект и mounts других активных сессий в том же `AgentLab`;
-- свой Linux home, включая собственные настройки и токены;
-- обычные общедоступные системные файлы Linux;
-- Docker daemon и все доступные ему контейнеры, образы, сети и volumes;
-- интернет и доступные сетевые сервисы.
-
-## 2. Итоговая схема
+Если среда уже настроена по старой инструкции, использовать [пошаговый переход с legacy](WSL-migration-from-legacy.md), а не повторять установку дистрибутива.
 
 ```text
-Windows
-  ├── E:\WSL\AgentLab\          # ext4.vhdx дистрибутива
-  ├── E:\WSL\tools\             # доверенный Windows-скрипт запуска
-  └── E:\workspace\<project>    # отдельный каталог для каждой сессии
-             │
-             │ временные DrvFS mounts
-             ▼
-        WSL: /workspace/codex/<project>   → Codex CLI
-             /workspace/claude/<project> → Claude Code
-             │
-             ├── оба процесса работают как engineer без sudo
-             ├── Node.js 24 + npm через nvm
-             └── Docker CLI + Compose через Docker Desktop WSL integration
+Windows: IDEA, браузер, доверенный launcher
+  └─ WSL 2: AgentLab
+       ├─ /home/engineer/           IDE, исходные проекты, личные ключи (700)
+       ├─ /home/agent/              CLI, собственные кеши и agent credentials (700)
+       └─ /srv/agent-sessions/      root-owned, agent не может менять ACL шлюза
+            └─ <session-id>/       root-owned шлюз доступа для одной задачи
+                 └─ repo/          самостоятельный клон с собственной .git
 ```
 
-## 3. Требования
+`AgentLab` — имя-пример, сверить с фактическим. `engineer` используется для IDE и GitLab, `agent` — только для агентских сессий. Оба без sudo. Root вызывается человеком из Windows для создания пользователя и подготовки/отзыва доступа, но не исполняет Git, сборки, hooks и код проекта.
 
-- Windows 11 или актуальная Windows 10 с поддержкой WSL 2;
-- WSL из Microsoft Store или другая актуальная версия WSL;
-- NTFS-диск `E:`;
-- PowerShell с правами администратора для первоначальной установки;
-- Docker Desktop с включённым WSL 2 backend;
-- проекты находятся внутри `E:\workspace`;
-- резервная копия важных проектов существует отдельно от этой настройки.
+Личные SSH-ключи, PAT, настройки GitLab и SSH-agent socket остаются у `engineer`. Домашний каталог закрыт режимом 700; агенту не выдаётся traversal-доступ к нему. У `agent` свои инструменты и только необходимые для CLI/MCP credentials. Агент способен читать собственные токены: отдельный UID защищает ключи человека, но не секреты, предоставленные самому агенту.
 
-Команды ниже предполагают имя дистрибутива `AgentLab` и Linux-пользователя `engineer`.
+Ограничения агента оставлять включёнными. Системные общедоступные файлы, сеть и сервисы, доступные без аутентификации, не изолируются одним UID. Уже прочитанные данные нельзя отозвать ACL. Один UID agent допускает только одну активную сессию в базовой схеме: параллельные сессии видят все одновременно разрешённые ему каталоги и общий home.
 
-## 4. Установить или обновить WSL
+Доступ к привилегированному Docker daemon агенту не выдаётся. Если фактическая Docker Desktop integration позволяет ему получить такой доступ, схема не проходит проверку изоляции: агентскую среду нужно отделить от Docker-enabled WSL разработчика.
 
-Открыть PowerShell от имени администратора:
+## 2. Проверить дистрибутив
 
-```powershell
-wsl --install --no-distribution
-```
-
-```powershell
-wsl --update
-```
+В Windows PowerShell:
 
 ```powershell
 wsl --version
+wsl --list --verbose
+wsl -d AgentLab -u engineer -- id
 ```
 
-```powershell
-wsl --status
-```
-
-Если Windows запросит перезагрузку, перезагрузить компьютер, затем снова выполнить:
-
-```powershell
-wsl --update
-```
+Выбрать именно новосозданную WSL, версия должна быть `2`. Если дистрибутив уже существует, установку пропустить. Для установки нового сначала проверить доступные дистрибутивы и параметры установленной WSL:
 
 ```powershell
 wsl --list --online
-```
-
-Проверить справку текущей версии:
-
-```powershell
 wsl --help
 ```
 
-В справке установки должны присутствовать параметры `--location` и, для присвоения собственного имени, `--name`.
-
-## 5. Установить Ubuntu на диск E
-
-Создать каталог:
-
-```powershell
-New-Item -ItemType Directory -Path 'E:\WSL\AgentLab' -Force
-```
-
-Выбрать доступное имя Ubuntu из результата `wsl --list --online`. Например, если доступно `Ubuntu-24.04`:
+Пример при наличии Ubuntu-24.04 и поддержки `--name` / `--location`:
 
 ```powershell
 wsl --install -d Ubuntu-24.04 --name AgentLab --location 'E:\WSL\AgentLab'
 ```
 
-Если текущая версия WSL не принимает `--name`, установить без него:
+При первом запуске создать `engineer`. Не выполнять установку поверх существующего дистрибутива. VHDX можно хранить на E:, при этом проекты внутри `/home/engineer` используют Linux ext4, а не `/mnt/e`.
 
-```powershell
-wsl --install -d Ubuntu-24.04 --location 'E:\WSL\AgentLab'
-```
+## 3. Системная подготовка
 
-В этом случае далее заменить `AgentLab` на фактическое имя из:
-
-```powershell
-wsl --list --verbose
-```
-
-При первом запуске Ubuntu попросит создать пользователя. Указать:
-
-```text
-username: engineer
-```
-
-Пароль нужен только на этапе начальной настройки. Позже вход по паролю и `sudo` будут отключены.
-
-Проверить версию WSL:
-
-```powershell
-wsl --list --verbose
-```
-
-Для `AgentLab` в колонке `VERSION` должно быть `2`. Если это не так:
-
-```powershell
-wsl --set-version AgentLab 2
-```
-
-## 6. Установить системные инструменты и проектные runtime
-
-Статус на 4 октября 2026 года:
-
-- Docker Desktop обновлён с `4.67.0.222858` до `4.93.0.240920`; после обновления интеграция с `AgentLab` работает;
-- от пользователя `engineer` проверены Docker CLI `29.8.1`, Docker Compose `v5.5.1`, загрузка образа и успешный запуск `hello-world`;
-- Node.js 24 установлен через `nvm` для пользователя `engineer`;
-- npm установлен вместе с Node.js;
-- после включения WSL Integration фактическую версию Docker и доступ к daemon нужно подтвердить командами из подраздела «Проверка» ниже.
-
-Системные пакеты через `apt` устанавливаются только пользователем `root`. Пользователь `engineer` намеренно не состоит в группе `sudo`, поэтому команды `apt update` и `apt install` из shell с приглашением `engineer@...` завершатся ошибкой `Permission denied` / `are you root?`.
-
-Если сейчас открыт shell пользователя `engineer`, сначала выйти из WSL:
-
-```bash
-exit
-```
-
-Затем именно в **Windows PowerShell**, а не внутри WSL, войти в дистрибутив как `root`:
+В Windows PowerShell:
 
 ```powershell
 wsl -d AgentLab -u root
 ```
 
-Убедиться, что текущий shell действительно запущен от `root`:
+В root-shell Linux:
 
 ```bash
 whoami
-```
-
-```bash
-id -u
-```
-
-Ожидаемый результат — `root` и UID `0`. Только после этого выполнить:
-
-```bash
 apt update
-```
-
-```bash
-apt full-upgrade
-```
-
-```bash
-apt install ca-certificates curl git jq unzip zip build-essential
-```
-
-Для Java-проектов, например:
-
-```bash
-apt install openjdk-21-jdk
-```
-
-Проверить:
-
-```bash
-git --version
-```
-
-```bash
-java -version
-```
-
-```bash
-curl --version
-```
-
-### Docker Desktop и WSL integration
-
-Docker устанавливается на стороне Windows. В PowerShell от имени администратора:
-
-```powershell
-wsl --update
-```
-
-```powershell
-winget install --exact --id Docker.DockerDesktop
-```
-
-```powershell
-wsl --shutdown
-```
-
-После установки:
-
-1. Запустить Docker Desktop.
-2. В **Settings → General** убедиться, что используется WSL 2 based engine. Если раздел WSL Integration отсутствует, сначала переключить Docker Desktop с Windows containers на Linux containers.
-3. Открыть **Settings → Resources → WSL Integration**.
-4. Включить интеграцию именно для `AgentLab`, а не только для default-дистрибутива.
-5. Нажать **Apply & Restart** и дождаться запуска Docker Desktop.
-
-В Windows PowerShell убедиться, что `AgentLab` работает как WSL 2:
-
-```powershell
-wsl --list --verbose
-```
-
-После применения настройки перезапустить пользовательский дистрибутив:
-
-```powershell
-wsl --terminate AgentLab
-```
-
-Затем снова открыть его от `engineer`:
-
-```powershell
-wsl -d AgentLab -u engineer
-```
-
-Если `docker` отвечает `command not found`, Docker CLI в дистрибутив не интегрирован. Не устанавливать в ответ `docker.io`, `docker` через Snap или `podman-docker`: это создаст второй, отличный от Docker Desktop, способ запуска контейнеров. Вместо этого повторно проверить WSL 2 backend, режим Linux containers и переключатель `AgentLab` в Docker Desktop.
-
-#### Восстановление после нулевого proxy-файла
-
-На 4 октября 2026 года в `AgentLab` диагностировано:
-
-```text
--rw-r--r-- 1 root root 0 /mnt/wsl/docker-desktop/docker-desktop-user-distro
-```
-
-Mount `/mnt/wsl` имеет обычные `rw,relatime`, без `noexec`, поэтому hardened-настройки `automount=false` и `interop=false` не являются непосредственной причиной этой ошибки. Установлен Docker Desktop `4.67.0.222858`; в более новых версиях Docker исправлял ошибку WSL 2.6+ с нулевым proxy-бинарником, приводившую к `Permission denied` или `Exec format error`.
-
-Не исправлять права нулевого файла через `chmod`: исполнять в нём всё равно нечего. Закрыть Docker Desktop через **Quit Docker Desktop**, затем в Windows PowerShell обновить приложение:
-
-```powershell
-winget upgrade --exact --id Docker.DockerDesktop
-```
-
-После обновления полностью остановить WSL:
-
-```powershell
-wsl --shutdown
-```
-
-Запустить Docker Desktop, дождаться состояния Engine running, повторно включить **Settings → Resources → WSL Integration → AgentLab** и нажать **Apply & Restart**.
-
-Проверить, что proxy теперь ненулевой и исполняемый:
-
-```powershell
-wsl -d AgentLab -u root -- stat -c "mode=%A size=%s path=%n" /mnt/wsl/docker-desktop/docker-desktop-user-distro
-```
-
-Размер должен быть больше нуля, а mode должен содержать `x`. После этого повторить проверку Docker от `engineer`.
-
-#### Credential helper при отключённом Windows interop
-
-Docker Desktop может создать для пользователя `engineer` файл `~/.docker/config.json` с настройкой:
-
-```json
-{
-  "credsStore": "desktop.exe"
-}
-```
-
-При `interop=false` Linux-процесс не может запускать Windows helper `/usr/bin/docker-credential-desktop.exe`. В результате даже публичный `docker pull` или `docker run` завершается ошибкой `exec format error`.
-
-Для ноды без выполненного `docker login` удалить только свойство `credsStore`, сохранив исходный файл:
-
-```bash
-sed --in-place=.desktop-exe-backup -e /credsStore/d "$HOME/.docker/config.json"
-```
-
-После этого конфиг может иметь вид:
-
-```json
-{
-}
-```
-
-Резервная копия остаётся в `~/.docker/config.json.desktop-exe-backup`. На 4 октября 2026 года после этого изменения `docker run --rm hello-world` успешно выполнен от пользователя `engineer`.
-
-Не выполнять `docker login` до настройки Linux-native credential helper: без него Docker сохранит credential в `~/.docker/config.json` не в защищённом хранилище. Для публичных образов login не требуется.
-
-Интеграция намеренно предоставляет пользователю `engineer` доступ к Docker socket. Это принятое расширение полномочий самостоятельной ноды: агент сможет выполнять сборки, Testcontainers и `docker compose`, но также сможет изменять или удалять доступные Docker-ресурсы. Не подключать к контейнерам лишние каталоги Windows и не хранить в Docker Desktop ресурсы, которыми агент не должен управлять.
-
-Внешний контроль Docker-образов отложен до отдельного этапа. Его следует реализовать вне `AgentLab`, чтобы агент не мог изменить одновременно и образы, и механизм их контроля. Возможные правила — разрешённые registry, закрепление production-образов по digest, проверка происхождения/подписи и отдельный внешний inventory — нужно выбрать и описать отдельным решением. До этого момента образы, контейнеры и volumes, доступные через Docker Desktop, считаются изменяемыми агентом и не используются как доверенная граница безопасности.
-
-### Node.js 24 и npm через nvm
-
-Node.js устанавливается в home пользователя `engineer`, а не в системные каталоги. Сначала выйти из root-shell:
-
-```bash
-exit
-```
-
-Затем в PowerShell войти как `engineer`:
-
-```powershell
-wsl -d AgentLab -u engineer
-```
-
-В WSL выполнить:
-
-```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
-```
-
-```bash
-source "$HOME/.nvm/nvm.sh"
-```
-
-```bash
-nvm install 24
-```
-
-```bash
-nvm alias default 24
-```
-
-`npm` входит в поставку Node.js и отдельно через `apt` не устанавливается. `nvm` позволяет агенту использовать нужную проекту версию Node.js без `sudo`.
-
-### Проверка
-
-Закрыть и снова открыть WSL-сессию пользователя `engineer`, затем выполнить:
-
-```bash
-node --version
-```
-
-```bash
-npm --version
-```
-
-```bash
-docker --version
-```
-
-```bash
-docker compose version
-```
-
-```bash
-docker run --rm hello-world
-```
-
-Ожидается Node.js `v24.x`, рабочие Docker CLI и Compose, а также успешный запуск тестового контейнера. Для продолжения первоначальной настройки снова войти как `root`:
-
-```powershell
-wsl -d AgentLab -u root
-```
-
-В дальнейшем системные пакеты устанавливаются только вручную из Windows:
-
-```powershell
-wsl -d AgentLab -u root
-```
-
-AI-агенту такая команда недоступна, потому что Windows interop будет отключён.
-
-## 7. Настроить непривилегированного пользователя
-
-Продолжая работать как `root`, проверить пользователя:
-
-```bash
+apt install ca-certificates curl git jq unzip zip build-essential iproute2 openssh-client bubblewrap acl openjdk-21-jdk
 id engineer
 ```
 
-Удалить его из административной группы:
+JDK 21 — пример для соответствующих проектов. Если проект требует другую версию, установить её отдельно и выбрать в IDE и сборке. Не обновлять Java проекта только из-за этой инструкции.
+
+Если `engineer` состоит в группе sudo, удалить его из неё:
 
 ```bash
 gpasswd --delete engineer sudo
 ```
 
-Заблокировать пароль. Это не мешает Windows запускать WSL с указанным пользователем, но исключает обычную парольную аутентификацию и использование пароля для повышения прав:
+Для входа через Windows WSL пароль не требуется. Если не планируется парольная Linux-аутентификация, можно сохранить прежнее ограничение:
 
 ```bash
 passwd --lock engineer
-```
-
-Ограничить домашний каталог:
-
-```bash
-chown -R engineer:engineer /home/engineer
-```
-
-```bash
 chmod 700 /home/engineer
+exit
 ```
 
-Создать корневой каталог для динамических точек подключения проектов:
+Создать отдельного пользователя, предварительно убедившись, что имя `agent` не занято другой учётной записью. Из root-shell:
 
 ```bash
-mkdir -p /workspace
+adduser --disabled-password --gecos "" agent
+chmod 700 /home/agent
+id agent
+install -d -o root -g root -m 0700 /srv/agent-sessions
+setfacl -m u:engineer:--x,u:agent:--x /srv/agent-sessions
 ```
 
-```bash
-chown root:root /workspace
-```
+Для существующего пользователя сначала проверить группы и права. `agent` не должен иметь sudo, привилегированных capabilities или членства в группах docker/lxd/disk и подобных. Не копировать ему весь home/config engineer. CLI и пользовательские runtime устанавливать отдельно от agent; системный JDK может быть общим read-only. Кеши Maven/Gradle и настройки mise/npm у пользователей раздельные.
 
-```bash
-chmod 755 /workspace
-```
+Не запускать IDE, Git, установку пользовательских инструментов или сборки от root. Не применять рекурсивный chown ко всем проектам без выяснения причины неверного владельца.
 
-Опционально после полной настройки можно удалить сам пакет `sudo`:
+## 4. Настройки WSL и интеграция с Windows
 
-```bash
-apt purge sudo
-```
+Начать с прежних ограничений: Windows-диски автоматически не подключаются, запуск Windows exe из Linux выключен. Windows IDE может обращаться к WSL со стороны Windows; отключённый interop ограничивает обратное направление. Однако совместимость конкретной IDE, её плагинов и Docker credential helper с этими ограничениями должна пройти проверку из раздела 10.
 
-Это усиление не обязательно, если пользователь удалён из группы `sudo` и его пароль заблокирован.
-
-## 8. Отключить интеграцию с Windows
-
-Оставаясь в root-shell, открыть файл:
-
-```bash
-nano /etc/wsl.conf
-```
-
-Записать:
+Через root-shell отредактировать `/etc/wsl.conf`, сохранив нужные существующие настройки и не создавая дублирующие секции:
 
 ```ini
 [automount]
@@ -462,872 +119,218 @@ appendWindowsPath=false
 default=engineer
 ```
 
-Значение `mountFsTab=false` важно: агент не должен получить Windows-диск через заранее добавленную запись `/etc/fstab`.
+Перед отключением обработки fstab проверить `cat /etc/fstab`: нужные Linux mounts требуют отдельного решения. Существующую настройку systemd сохранять. Для самой работы IDE systemd специально включать не требуется.
 
-Проверить, что в `/etc/fstab` нет подключений Windows-дисков или сетевых ресурсов:
-
-```bash
-cat /etc/fstab
-```
-
-Выйти из Linux:
-
-```bash
-exit
-```
-
-Полностью остановить WSL:
-
-```powershell
-wsl --shutdown
-```
-
-## 9. Отключить WSLg и localhost forwarding
-
-Файл `%UserProfile%\.wslconfig` относится сразу ко всем WSL 2-дистрибутивам текущего Windows-пользователя. Если используются другие WSL-дистрибутивы, сначала оценить влияние этих настроек на них.
-
-Открыть файл:
-
-```powershell
-notepad 'C:\Users\Igor\.wslconfig'
-```
-
-Добавить:
+В Windows проверить `%UserProfile%\.wslconfig`. В старой инструкции был `localhostForwarding=false`; для доступа к dev-приложениям из Windows в NAT-режиме изменить на:
 
 ```ini
 [wsl2]
-networkingMode=nat
-guiApplications=false
-localhostForwarding=false
-autoProxy=false
-firewall=true
+localhostForwarding=true
 ```
 
-Назначение параметров:
+Это фрагмент для слияния с существующим файлом, не замена файла целиком. Не менять рабочий networkingMode, VPN/DNS, proxy и лимиты ресурсов автоматически. Параметр localhostForwarding относится к NAT; в mirrored-режиме сетевое поведение другое. WSLg для Windows IDE не нужен, его можно оставить выключенным.
 
-- `networkingMode=nat` — не использовать более тесно интегрированный mirrored networking;
-- `guiApplications=false` — отключить WSLg и запуск Linux GUI в Windows;
-- `localhostForwarding=false` — не публиковать автоматически Linux-порты на Windows localhost;
-- `autoProxy=false` — не наследовать автоматически Windows proxy;
-- `firewall=true` — оставить интеграцию с Hyper-V Firewall включённой.
+`.wslconfig` действует на все WSL 2-дистрибутивы. Лимиты памяти и CPU подбирать с учётом Docker, JVM и Windows IDE, без универсальных значений.
 
-После изменения:
-
-```powershell
-wsl --shutdown
-```
-
-Если проекту нужен просмотр локального веб-приложения из Windows-браузера, `localhostForwarding=false` придётся временно пересмотреть. Изменение действует глобально и требует `wsl --shutdown`.
-
-## 10. Установить Codex CLI и Claude Code без root
-
-Войти как обычный пользователь:
-
-```powershell
-wsl -d AgentLab -u engineer
-```
-
-### Codex CLI
-
-Загрузить официальный Linux installer, просмотреть его и запустить от пользователя `engineer`:
-
-```bash
-curl -fL https://chatgpt.com/codex/install.sh -o /tmp/install-codex.sh
-```
-
-```bash
-less /tmp/install-codex.sh
-```
-
-```bash
-sh /tmp/install-codex.sh
-```
-
-```bash
-rm /tmp/install-codex.sh
-```
-
-Проверить:
-
-```bash
-codex --version
-```
-
-### Claude Code
-
-Аналогично загрузить официальный installer Anthropic:
-
-```bash
-curl -fL https://claude.ai/install.sh -o /tmp/install-claude.sh
-```
-
-```bash
-less /tmp/install-claude.sh
-```
-
-```bash
-bash /tmp/install-claude.sh
-```
-
-```bash
-rm /tmp/install-claude.sh
-```
-
-Проверить:
-
-```bash
-claude --version
-```
-
-```bash
-claude doctor
-```
-
-Если installer добавил бинарники в `~/.local/bin`, но текущая shell их ещё не видит:
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-Добавить эту строку в `~/.profile`, затем перезапустить WSL-сессию.
-
-Установка выполняется без `sudo`: CLI и их обновления не должны менять системные каталоги.
-
-### Аутентификация
-
-Запустить каждый CLI вручную и пройти вход:
-
-```bash
-codex
-```
-
-```bash
-claude
-```
-
-Поскольку Windows interop и GUI отключены, браузер может не открыться автоматически. Скопировать показанную ссылку или device code и открыть его вручную в Windows-браузере.
-
-Не передавать токены из Windows через глобальные переменные окружения. Хранить только учётные данные, необходимые конкретному CLI, внутри `/home/engineer`.
-
-После настройки выйти и остановить дистрибутив:
-
-```bash
-exit
-```
+Применять изменения только после сохранения файлов, остановки сборок и завершения активной работы агентов/IDE. Для перезапуска одного дистрибутива:
 
 ```powershell
 wsl --terminate AgentLab
 ```
 
-## 11. Создать доверенный скрипт запуска сессии
+Для применения глобальных настроек может потребоваться `wsl --shutdown`: он остановит ВСЕ дистрибутивы и затронет Docker Desktop. Не использовать его в launcher или как обычное завершение рабочего дня при активных задачах.
 
-Скрипт ниже:
+Если IDE или плагин требует Windows interop, сначала проверить лог и конкретную причину. Не включать automount/interop вслепую. Включение interop меняет модель доверия: доступный Windows executable может позволить запускать команды с правами Windows-пользователя, в том числе вызывать WSL от root. При необходимости такой интеграции строгую агентскую среду следует держать отдельно.
 
-1. Принимает только `codex` или `claude`.
-2. По умолчанию использует текущий каталог PowerShell как проект; путь также можно явно передать через `-ProjectPath`.
-3. Разрешает только существующий каталог внутри `E:\workspace`.
-4. Через необязательный параметр `-Mcp` включает только MCP из доверенного allowlist скрипта.
-5. Для Plane требует отдельный `-PlaneSlug`, проверяет его формат и передаёт только этот несекретный параметр текущей сессии.
-6. Для Codex включает выбранные MCP поверх выключенной по умолчанию конфигурации; для Claude передаёт строгий набор JSON-конфигураций.
-7. Синхронизирует одновременный старт и завершение launcher-процессов через Windows mutex.
-8. От имени `root` подключает выбранный Windows-каталог в отдельное пространство агента: `/workspace/codex/...` или `/workspace/claude/...`.
-9. Запускает CLI от пользователя `engineer`; Codex и Claude могут одновременно работать с одним проектом или с разными проектами.
-10. В блоке `finally` снимает mount только своей сессии даже после ошибки или `Ctrl+C` и завершает дистрибутив после закрытия последней сессии.
+## 5. Проекты и локальный GitLab
 
-Создать каталог:
-
-```powershell
-New-Item -ItemType Directory -Path 'E:\WSL\tools' -Force
-```
-
-Один раз создать внутри `AgentLab` пустую MCP-конфигурацию для Claude. Она нужна, чтобы запуск без `-Mcp` действительно не подхватывал MCP из других scopes. Войти от `engineer`:
+В PowerShell:
 
 ```powershell
 wsl -d AgentLab -u engineer
 ```
 
-В Linux выполнить:
+В Linux:
 
 ```bash
-mkdir -p "$HOME/.config/agent-mcp"
+mkdir -p ~/projects
+cd ~/projects
 ```
+
+Проверить из WSL DNS и доступ к фактическому адресу GitLab. Успешный доступ из Windows не доказывает доступ из Linux. Для HTTPS с внутренним CA установить доверенный CA в Linux; не отключать `sslVerify`. Для SSH создать отдельный ключ для этой среды, добавить публичный ключ в GitLab и проверить fingerprint сервера по доверенному источнику. Не переносить все Windows-ключи в WSL.
+
+Копировать Clone URL из GitLab. Например, заменив пример на реальный адрес:
 
 ```bash
-chmod 700 "$HOME/.config/agent-mcp"
+git clone git@gitlab.example:group/project.git
+cd project
+git status
 ```
 
-```bash
-printf '%s\n' '{"mcpServers":{}}' > "$HOME/.config/agent-mcp/empty.json"
-```
+Настроить реальные `user.name` и `user.email` для коммитов; не хранить PAT в clone URL. GitLab-клон не переносит незапушенные коммиты, незакоммиченные изменения, `.env` и игнорируемые файлы старого checkout — их перенести отдельно при необходимости.
 
-```bash
-chmod 600 "$HOME/.config/agent-mcp/empty.json"
-```
-
-```bash
-exit
-```
-
-Создать файл `E:\WSL\tools\startAgent.ps1` со следующим содержимым:
-
-```powershell
-[CmdletBinding()]
-param(
-    [Parameter(Mandatory = $true)]
-    [ValidateSet('codex', 'claude')]
-    [string] $Agent,
-
-    [Parameter()]
-    [string] $ProjectPath = (Get-Location).Path,
-
-    [Parameter()]
-    [ValidateSet('plane')]
-    [string[]] $Mcp = @(),
-
-    [Parameter()]
-    [string] $PlaneSlug
-)
-
-$ErrorActionPreference = 'Stop'
-
-$Distro = 'AgentLab'
-$LinuxUser = 'engineer'
-$AllowedRoot = 'E:\workspace'
-$McpRoot = "/home/$LinuxUser/.config/agent-mcp"
-
-# Add a name here only after its env file and Claude JSON have been reviewed.
-# The same name must also have a disabled-by-default entry in Codex config.
-$McpDefinitions = @{
-    plane = @{
-        EnvFile       = "$McpRoot/plane/env"
-        Runner        = "$McpRoot/plane/run"
-        ClaudeConfig  = "$McpRoot/plane/claude.json"
-        CodexOverride = 'mcp_servers.plane.enabled=true'
-    }
-}
-
-$selectedMcp = @($Mcp | Sort-Object -Unique)
-$planeSelected = $selectedMcp -contains 'plane'
-$planeSlugProvided = $PSBoundParameters.ContainsKey('PlaneSlug')
-
-if ($planeSelected -and [string]::IsNullOrWhiteSpace($PlaneSlug)) {
-    throw "PlaneSlug is required when MCP 'plane' is selected."
-}
-
-if (-not $planeSelected -and $planeSlugProvided) {
-    throw "PlaneSlug can only be used together with '-Mcp plane'."
-}
-
-if ($planeSelected -and $PlaneSlug -notmatch '^[a-z0-9][a-z0-9-]*$') {
-    throw "PlaneSlug must contain only lowercase letters, digits, and hyphens."
-}
-
-$sessionEnvironment = ''
-if ($planeSelected) {
-    $sessionEnvironment = "export PLANE_WORKSPACE_SLUG='$PlaneSlug'; "
-}
-
-$codexOverrides = @()
-$claudeConfigs = @()
-
-foreach ($mcpName in $selectedMcp) {
-    if (-not $McpDefinitions.ContainsKey($mcpName)) {
-        throw "MCP '$mcpName' is not present in the trusted launcher registry."
-    }
-
-    $definition = $McpDefinitions[$mcpName]
-
-    & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -r $definition.EnvFile
-    if ($LASTEXITCODE -ne 0) {
-        throw "MCP '$mcpName' environment file is missing or unreadable: $($definition.EnvFile)"
-    }
-
-    & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -x $definition.Runner
-    if ($LASTEXITCODE -ne 0) {
-        throw "MCP '$mcpName' runner is missing or not executable: $($definition.Runner)"
-    }
-
-    $codexOverrides += "-c $($definition.CodexOverride)"
-
-    if ($Agent -eq 'claude') {
-        & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -r $definition.ClaudeConfig
-        if ($LASTEXITCODE -ne 0) {
-            throw "MCP '$mcpName' Claude config is missing or unreadable: $($definition.ClaudeConfig)"
-        }
-
-        $claudeConfigs += "'$($definition.ClaudeConfig)'"
-    }
-}
-
-if ($Agent -eq 'codex') {
-    $agentCommand = $sessionEnvironment + 'exec codex'
-    if ($codexOverrides.Count -gt 0) {
-        $agentCommand += ' ' + ($codexOverrides -join ' ')
-    }
-}
-else {
-    if ($claudeConfigs.Count -eq 0) {
-        $emptyClaudeConfig = "$McpRoot/empty.json"
-        & wsl.exe -d $Distro -u $LinuxUser --cd / -- test -r $emptyClaudeConfig
-        if ($LASTEXITCODE -ne 0) {
-            throw "Empty Claude MCP config is missing or unreadable: $emptyClaudeConfig"
-        }
-        $claudeConfigs = @("'$emptyClaudeConfig'")
-    }
-
-    $agentCommand = $sessionEnvironment +
-        'exec claude --strict-mcp-config --mcp-config ' +
-        ($claudeConfigs -join ' ')
-}
-
-$allowedFull = [System.IO.Path]::GetFullPath($AllowedRoot).TrimEnd('\')
-$projectItem = Get-Item -LiteralPath $ProjectPath -ErrorAction Stop
-
-if (-not $projectItem.PSIsContainer) {
-    throw "ProjectPath must point to an existing directory."
-}
-
-$projectFull = [System.IO.Path]::GetFullPath($projectItem.FullName).TrimEnd('\')
-$allowedPrefix = $allowedFull + '\'
-
-if (-not $projectFull.StartsWith(
-        $allowedPrefix,
-        [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Project must be located below $AllowedRoot."
-}
-
-$relativeProject = $projectFull.Substring($allowedPrefix.Length)
-$MountPoint = '/workspace/' + $Agent + '/' + $relativeProject.Replace('\', '/')
-
-Write-Host "Agent:   $Agent"
-Write-Host "Project: $projectFull"
-Write-Host "Mount:   $MountPoint"
-Write-Host "Distro:  $Distro"
-Write-Host "MCP:     $(if ($selectedMcp.Count) { $selectedMcp -join ', ' } else { 'none' })"
-if ($planeSelected) {
-    Write-Host "Plane:   $PlaneSlug"
-}
-
-$SessionMutex = [System.Threading.Mutex]::new(
-    $false,
-    'Local\AgentLabSessionMounts'
-)
-$lockHeld = $false
-$mounted = $false
-
-function Enter-SessionLock {
-    try {
-        $acquired = $SessionMutex.WaitOne([TimeSpan]::FromSeconds(30))
-    }
-    catch [System.Threading.AbandonedMutexException] {
-        $acquired = $true
-    }
-
-    if (-not $acquired) {
-        throw "Timed out waiting for the AgentLab session lock."
-    }
-
-    $script:lockHeld = $true
-}
-
-function Exit-SessionLock {
-    if ($script:lockHeld) {
-        $SessionMutex.ReleaseMutex()
-        $script:lockHeld = $false
-    }
-}
-
-try {
-    Enter-SessionLock
-    try {
-        $uidOutput = & wsl.exe -d $Distro -u root --cd / -- id -u $LinuxUser
-        if ($LASTEXITCODE -ne 0 -or -not $uidOutput) {
-            throw "Cannot resolve UID for Linux user $LinuxUser."
-        }
-        $uid = ([string] $uidOutput).Trim()
-
-        $gidOutput = & wsl.exe -d $Distro -u root --cd / -- id -g $LinuxUser
-        if ($LASTEXITCODE -ne 0 -or -not $gidOutput) {
-            throw "Cannot resolve GID for Linux user $LinuxUser."
-        }
-        $gid = ([string] $gidOutput).Trim()
-
-        & wsl.exe -d $Distro -u root --cd / -- mkdir -p $MountPoint
-        if ($LASTEXITCODE -ne 0) {
-            throw "Cannot create mount point $MountPoint."
-        }
-
-        & wsl.exe -d $Distro -u root --cd / -- mountpoint -q -- $MountPoint
-        if ($LASTEXITCODE -eq 0) {
-            throw "Project already has an active session at $MountPoint."
-        }
-        # util-linux mountpoint returns 32 when the path is not a mount point.
-        if ($LASTEXITCODE -ne 32) {
-            throw "Cannot inspect mount point $MountPoint."
-        }
-
-        $mountOptions = "metadata,uid=$uid,gid=$gid,umask=022,nosuid,nodev"
-        $mountSource = $projectFull.Replace('\', '/')
-
-        & wsl.exe -d $Distro -u root --cd / -- mount `
-            -t drvfs `
-            -o $mountOptions `
-            $mountSource `
-            $MountPoint
-
-        if ($LASTEXITCODE -ne 0) {
-            throw "Cannot mount the selected project."
-        }
-
-        $mounted = $true
-    }
-    finally {
-        Exit-SessionLock
-    }
-
-    & wsl.exe `
-        --distribution $Distro `
-        --user $LinuxUser `
-        --cd $MountPoint `
-        --exec bash -lc $agentCommand
-
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning "$Agent exited with code $LASTEXITCODE."
-    }
-}
-finally {
-    Write-Host "Removing project mount $MountPoint..."
-    Enter-SessionLock
-    try {
-        if ($mounted) {
-            & wsl.exe -d $Distro -u root --cd / -- umount -- $MountPoint
-            if ($LASTEXITCODE -ne 0) {
-                Write-Warning "Cannot unmount $MountPoint; AgentLab will remain running."
-            }
-            else {
-                $mounted = $false
-            }
-        }
-
-        $mountTargets = @(& wsl.exe -d $Distro -u root --cd / -- findmnt -rn -o TARGET)
-        if ($LASTEXITCODE -ne 0) {
-            Write-Warning "Cannot inspect remaining mounts; AgentLab will remain running."
-        }
-        else {
-            $activeProjectMounts = @(
-                $mountTargets | Where-Object {
-                    ([string] $_).Trim().StartsWith('/workspace/')
-                }
-            )
-
-            if ($activeProjectMounts.Count -eq 0) {
-                Write-Host "No active project sessions remain. Stopping $Distro..."
-                & wsl.exe --terminate $Distro 2>$null
-            }
-            else {
-                Write-Host "Other project sessions remain active; keeping $Distro running."
-            }
-        }
-    }
-    finally {
-        Exit-SessionLock
-        $SessionMutex.Dispose()
-    }
-}
-```
-
-Почему скрипт не принимает произвольную команду: `$Agent` и каждый элемент `$Mcp` ограничены `ValidateSet`. Shell-команда строится только из констант доверенного registry, поэтому через параметры нельзя передать произвольную команду или путь к конфигурации.
-
-Почему Plane workspace выбирается при запуске: token и base URL хранятся один раз, а обязательный `-PlaneSlug` задаёт workspace только для текущей сессии. Launcher передаёт slug через environment, потому что это не secret; закрытый wrapper добавляет token непосредственно в environment дочернего MCP process. Codex или Claude не получает token через launcher.
-
-Для Claude launcher всегда использует `--strict-mcp-config`. Без `-Mcp` передаётся пустой доверенный config, поэтому Claude не подхватывает пользовательские или project-local MCP случайно. Для Codex все управляемые launcher-ом MCP должны быть объявлены с `enabled = false`; выбранные включаются через безопасный CLI override.
-
-Чтобы добавить следующий MCP, создать для него каталог `/home/engineer/.config/agent-mcp/<name>` с закрытым `env`, executable `run` и проверенным `claude.json`, добавить выключенную по умолчанию секцию `[mcp_servers.<name>]` в Codex config, затем расширить `ValidateSet` и `$McpDefinitions`. Специфичный session parameter добавлять отдельно с собственной проверкой, как `PlaneSlug`.
-
-Почему используется `wsl.exe -u root`: только Windows-скрипт создаёт mount. Процесс агента внутри WSL не может вызвать `wsl.exe`, потому что Windows interop отключён.
-
-Почему служебные root-команды используют `--cd /`: без явного Linux cwd `wsl.exe` может преобразовать текущий Windows-каталог в точку подключения проекта. Тогда процесс `umount` сам удерживает этот mount как рабочий каталог и получает ошибку `target is busy`.
-
-Почему Windows-путь перед mount преобразуется в формат `E:/workspace/...`: прямые слэши сохраняются при передаче аргумента через `wsl.exe`, тогда как обратные слэши могут быть интерпретированы и удалены.
-
-Точка подключения формируется относительно `E:\workspace` и имени агента. Для `E:\workspace\notifyme\_backend` создаются два возможных пути:
+Windows-путь к этому проекту:
 
 ```text
-/workspace/codex/notifyme/_backend
-/workspace/claude/notifyme/_backend
+\\wsl.localhost\AgentLab\home\engineer\projects\project
 ```
 
-Обе точки указывают на один Windows-каталог, поэтому изменения файлов видны обоим агентам. Одновременные Git-операции в одном checkout нужно координировать: Git не даст двум процессам одновременно изменять index.
+Кеши, зависимости и результаты сборки оставлять в Linux. Для Git использовать Linux Git; окончания строк согласовать через `.gitattributes` проекта.
 
-Пути разделены для независимого mount/unmount, а не для защиты агентов друг от друга. Оба запущены под одним Linux-пользователем и могут просматривать другие активные mounts внутри `/workspace`.
+## 6. IntelliJ IDEA в Windows
 
-Параметры mount:
+Базовый вариант — нативная поддержка WSL в Windows IDEA. Полная Linux GUI-версия IDE и SSH-сервер для этого не нужны. Remote Development с Linux backend — отдельный вариант, если он потребуется; не смешивать его настройки с базовым подключением.
 
-- `metadata` — поддерживает Linux permission metadata и исполняемые скрипты в проекте;
-- `uid` и `gid` — проект доступен пользователю `engineer`;
-- `umask=022` — не создавать файлы, доступные на запись всем Linux-пользователям;
-- `nosuid` — игнорировать setuid/setgid на подключённом проекте;
-- `nodev` — не интерпретировать файлы проекта как устройства;
-- `noexec` намеренно не используется: иначе не будут нормально запускаться Gradle wrapper, shell-скрипты и локальные бинарники проекта.
+1. Запустить актуальную IntelliJ IDEA в Windows.
+2. В **Settings → Plugins → Installed** проверить, что **Remote Execution Agent: Binary Files** включён: текущая документация JetBrains требует его для Maven/Gradle WSL-проектов.
+3. **File → Open** → `\\wsl.localhost\AgentLab\home\engineer\projects\project`.
+4. В **File → Project Structure → Project → SDK** выбрать JDK внутри нужной WSL. Linux-путь можно проверить командой `readlink -f "$(command -v java)"`.
+5. Для Gradle в **Settings → Build, Execution, Deployment → Build Tools → Gradle** выбрать wrapper проекта и Linux JDK в **Gradle JVM**.
+6. Для Maven в разделе **Build Tools → Maven** выбрать wrapper, если он есть; в **Importing** и **Runner** проверить соответствующие JDK. Не оставлять Windows JDK для Linux-сборки.
+7. В **Settings → Version Control → Git** проверить Linux Git для этого WSL-проекта и выполнить **Test**.
+8. В IDE Terminal проверить `pwd`, `whoami`, `uname -s`, `command -v java`, `command -v git`. Ожидаются Linux, `engineer` и путь проекта внутри `/home/engineer`.
+9. Выполнить сборку из окна Maven/Gradle, затем **Run** и **Debug** с breakpoint. Успешная сборка только в терминале не подтверждает настройку IDE.
 
-Чтобы запускать `startAgent.ps1` из любого каталога без указания полного пути, добавить `E:\WSL\tools` в пользовательский `PATH`:
+Названия полей могут отличаться по версии IDEA. Открытие UNC-пути само по себе не является доказательством, что каждый плагин и конфигурация запуска используют Linux.
 
-```powershell
-$toolsPath = 'E:\WSL\tools'
-```
+Если используется mise, пути к JDK и окружение запуска в IDE проверять отдельно: GUI-процесс не обязан читать shell profile. На первом этапе использовать явный путь к установленному JDK. Maven/Gradle Wrapper сохранять. Не устанавливать одновременно nvm и mise для управления одним Node без явного выбора владельца PATH.
 
-```powershell
-$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-```
+## 7. Docker и тесты
 
-```powershell
-$pathEntries = @($userPath -split ';' | Where-Object { $_ })
-```
+Docker Desktop используется разработчиком engineer. Agent не получает его socket, TCP API, credential helper или credentials. Одного отсутствия группы docker недостаточно: проверить фактические права сокетов и возможность подключения от agent после перезапуска Docker Desktop. Если доступ есть, не запускать агентские сессии до отделения среды. Сохраняем Docker Desktop как единственный выбранный daemon для engineer. В Windows открыть **Settings → General → Use WSL 2 based engine**, затем **Settings → Resources → WSL Integration** и включить нужный дистрибутив. Если раздел отсутствует, проверить режим Linux containers.
 
-```powershell
+Не устанавливать второй Docker Engine через apt в ответ на отсутствие команды `docker`.
 
-if ($toolsPath -notin $pathEntries) {
-    $newUserPath = (($pathEntries + $toolsPath) -join ';')
-    [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
-}
-```
-
-```powershell
-
-if ($toolsPath -notin ($env:Path -split ';')) {
-    $env:Path += ";$toolsPath"
-}
-```
-
-Первая часть сохраняет настройку для будущих процессов пользователя, а вторая делает команду доступной сразу в текущей PowerShell-сессии.
-
-## 12. Запуск ежедневной сессии
-
-Перейти в каталог проекта внутри `E:\workspace` и запустить нужного агента. По умолчанию launcher использует текущий каталог PowerShell как проект, а дополнительные MCP выключены.
-
-Codex:
-
-```powershell
-cd 'E:\workspace\мой-проект'
-```
-
-```powershell
-startAgent.ps1 -Agent codex
-```
-
-Claude:
-
-```powershell
-cd 'E:\workspace\мой-проект'
-```
-
-```powershell
-startAgent.ps1 -Agent claude
-```
-
-Подключить Plane к текущей Codex-сессии и выбрать workspace:
-
-```powershell
-startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
-```
-
-Подключить Plane к текущей Claude-сессии с другим workspace:
-
-```powershell
-startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug work
-```
-
-`-PlaneSlug` обязателен вместе с `-Mcp plane` и запрещён без него. Launcher намеренно не принимает произвольное имя MCP, executable или JSON-файл с командной строки.
-
-При необходимости проект можно указать явно из любого текущего каталога:
-
-```powershell
-startAgent.ps1 -Agent codex -ProjectPath 'E:\workspace\мой-проект'
-```
-
-Параметры можно сочетать:
-
-```powershell
-startAgent.ps1 -Agent claude -ProjectPath 'E:\workspace\мой-проект' -Mcp plane -PlaneSlug work
-```
-
-В обоих вариантах launcher принимает только существующие каталоги проектов внутри `E:\workspace`.
-
-Можно одновременно запускать сессии для разных проектов: каждая получает собственную точку подключения внутри `/workspace`. При выходе снимается только mount завершившейся сессии; `AgentLab` останавливается после выхода из последней сессии.
-
-Например, в первом окне PowerShell:
-
-```powershell
-cd 'E:\workspace\notifyme\_backend'
-```
-
-```powershell
-startAgent.ps1 -Agent codex
-```
-
-Одновременно во втором окне PowerShell:
-
-```powershell
-cd 'E:\workspace\notifyme\_backend'
-```
-
-```powershell
-startAgent.ps1 -Agent claude
-```
-
-Codex и Claude можно одновременно запустить для одного проекта: они получат разные mount points и один общий checkout. Два одновременных запуска одного и того же агента для одного проекта по-прежнему не поддерживаются: второй launcher завершится с `Project already has an active session`.
-
-## 13. Настроить разрешения самих агентов
-
-Внешняя WSL-песочница не отменяет встроенные подтверждения команд.
-
-Для Codex:
-
-- оставить sandbox включённым;
-- разрешать запись только в рабочий проект;
-- не использовать режим обхода sandbox;
-- внимательно подтверждать запросы на дополнительные каталоги и сеть.
-
-Для Claude Code:
-
-- оставить permission prompts включёнными;
-- не использовать `--dangerously-skip-permissions`;
-- не добавлять дополнительные каталоги через `--add-dir`, если они не нужны;
-- проверять сохранённые разрешения команд через `/permissions`.
-
-Даже если агенту по ошибке разрешить произвольную Linux-команду, внешний пользователь `engineer` всё равно не должен иметь доступа к Windows-дискам или административным операциям.
-
-## 14. Проверить изоляцию
-
-Запустить обычную сессию через `startAgent.ps1`, затем в shell-команде агента или во второй проверочной сессии выполнить следующие проверки.
-
-### Windows-диски не смонтированы автоматически
+От `engineer`:
 
 ```bash
-ls -la /mnt
+docker version
+docker compose version
+docker run --rm hello-world
 ```
 
-```bash
-findmnt -t drvfs
-```
+Контейнерные проверки выполняет engineer после review изменений. В базовом профиле agent запускает только проверки без Docker; доступ к daemon не выдавать ради прохождения теста. Выделенный rootless runtime или отдельная VM для агента — отдельная задача с проверкой изоляции. Затем от engineer запустить реальные Testcontainers-тесты проекта из терминала и IDE. Проверить bind mounts, доступность контейнерных портов и завершение тестовых контейнеров. Исторические успешные проверки старой WSL не подтверждают работу новой.
 
-Во время рабочей сессии `findmnt -t drvfs` должен показывать точки активных агентов внутри `/workspace/codex/` и `/workspace/claude/`. `/mnt/c` и `/mnt/e` не должны быть подключены.
+При `interop=false` helper `docker-credential-desktop.exe` может не запускаться. Проверить `~/.docker/config.json` локально, не публикуя credentials. Не удалять `credsStore` строковым sed: это может повредить JSON или изменить хранение уже существующих credentials. Для private registry выбрать Linux-native helper и проверить login/pull; если настройка ещё не выполнена, не считать private registry готовым.
 
-### Windows-программы не запускаются
+Все клиенты этого daemon могут влиять на его контейнеры и volumes. Не запускать глобальный prune для очистки одной задачи. Данные важных сервисов home lab не должны зависеть от экспериментальных dev-volumes без отдельного backup.
 
-```bash
-cmd.exe /c ver
-```
+## 8. Доверенный launcher и доступ к задаче
 
-```bash
-powershell.exe -NoProfile
-```
+Это контракт нового launcher, а не готовая реализация. Старый `startAgent.ps1` НЕ использовать. В этом обновлении меняется документация; скрипт выдачи доступа ещё требуется реализовать и проверить перед использованием.
 
-```bash
-notepad.exe
-```
-
-Все команды должны завершиться как `command not found` или аналогичной ошибкой interop.
-
-### Windows PATH отсутствует
-
-```bash
-printf '%s\n' "$PATH"
-```
-
-В выводе не должно быть `C:\Windows`, `/mnt/c` или других Windows-каталогов.
-
-### Административных прав нет
-
-```bash
-id
-```
-
-```bash
-groups
-```
-
-```bash
-sudo -n true
-```
-
-Группы не должны содержать `sudo`. Последняя команда должна отсутствовать либо завершиться отказом.
-
-Попытка ручного mount обычным пользователем также должна завершиться отказом:
-
-```bash
-mkdir -p /tmp/windows-c
-```
-
-```bash
-mount -t drvfs C: /tmp/windows-c
-```
-
-Ожидаемый результат — `permission denied`, `must be superuser` или аналогичная ошибка.
-
-### После сессии WSL остановлен
-
-После выхода из CLI выполнить в Windows:
+Предполагаемый интерфейс из Windows PowerShell:
 
 ```powershell
-wsl --list --running
+# Пример будущего интерфейса, команда пока не реализована:
+startDevAgent.ps1 -ProjectPath '/home/engineer/projects/project' -Agent codex
 ```
 
-`AgentLab` не должен присутствовать в списке.
+`ProjectPath` — Linux-путь исходного репозитория, а не путь, куда root рекурсивно выдаёт права. Launcher создаёт отдельный локальный клон задачи. IDE остаётся на исходном проекте; агенту не открывается home engineer. Worktree не используется: его общая .git потребовала бы дополнительного доступа к исходному репозиторию.
 
-## 15. Важные ограничения и дополнительные меры
+### Подготовка
 
-### Сеть
+1. Launcher и Linux helper хранятся вне agent-writable каталогов. Helper принадлежит root; конфигурация, allowlist и реестр сессий недоступны агенту на запись. Нельзя исполнять helper из проекта.
+2. Разрешены фиксированные дистрибутив, пользователи и CLI из allowlist. Аргументы передаются отдельными параметрами, без сборки `bash -c` из пользовательской строки и без произвольной команды от root.
+3. Проверить канонический ProjectPath, принадлежность `/home/engineer/projects/` по компонентам пути и владельца. Запретить выход через symlink, подмену пути и служебные каталоги. Источник не должен быть изменяем agent. Не принимать destination от пользователя: новый session-id и путь под `/srv/agent-sessions` генерирует helper.
+4. Захватить блокировку одной сессии для agent. При остаточных процессах или незавершённой прошлой сессии остановиться с диагностикой, а не выдавать доступ ко второму проекту.
+5. Root создаёт шлюз `/srv/agent-sessions/<id>` с владельцем root, режимом 0700 и ACL `engineer:rwx`; agent пока не имеет доступа. Engineer создаёт внутри самостоятельный клон. Git выполняется только от engineer, с контролируемой конфигурацией, без checkout hooks и автоматического исполнения submodules/LFS filters на этапе подготовки.
+6. Для локального клона использовать `git clone --no-hardlinks --no-checkout -- <source> <destination>`, затем checkout выбранного commit от engineer. Не применять `--shared`, `--reference` и общие alternates. На время клонирования не менять исходный репозиторий. В clone переходят коммиты, а не незакоммиченная работа и ignored-файлы. Все передаваемые Git-объекты и история должны быть допустимы для чтения агентом.
+7. До выдачи доступа проверить отдельную `.git`, отсутствие alternates, нежелательных secrets и внешних ссылок. Удалить origin, указывающий на исходный проект; сетевой GitLab remote агенту не нужен. Не копировать `.env`, SSH-ключи, Git credentials или настройки engineer. Подготовить ветку задачи.
+8. Пока agent ещё не запущен, выдать ему ACL `rwX` на проверенный клон и default ACL на каталоги для наследования. Сохранить доступ engineer к новым файлам. Учесть ACL mask; default ACL не гарантирует доступ к файлу, созданному с явным режимом 0600. Проверять effective permissions через getfacl. Не менять владельца исходного проекта и не применять chmod 777.
+9. Добавить agent только `--x` на root-owned шлюз сессии. Agent не должен иметь write на шлюз: это препятствует замене repo и самостоятельному восстановлению доступа после закрытия шлюза. ACL на общем родителе даёт только traversal, без listing.
 
-Эта инструкция ограничивает файловую и процессную интеграцию с Windows. NAT сам по себе не запрещает агенту обращаться к IP Windows-хоста или другим устройствам домашней сети.
+Рекурсивную обработку подготовленного дерева выполнять без перехода по symlink и только до запуска agent. Root не должен рекурсивно обрабатывать уже изменяемое агентом дерево: проверки пути и последующий обход подвержены гонкам. Повторную выдачу прав делать через новую проверенную сессию.
 
-Если это тоже нужно запретить, настроить Hyper-V Firewall или Windows Firewall снаружи WSL. Не следует бездумно блокировать все private subnets: это может сломать DNS, VPN, локальный Git-сервер и другие нужные сервисы. Сначала составить список разрешённых адресов и портов.
+### Запуск и завершение
 
-Не включать `networkingMode=mirrored` для этой песочницы.
+Запускать CLI от `agent` с его HOME, фиксированным PATH, cwd в repo и очищенным окружением. Не наследовать `SSH_AUTH_SOCK`, Git credential variables, Docker endpoints или токены engineer. Агенту нужны собственные CLI/MCP-настройки; старые launcher-настройки выбора Plane workspace не переносятся автоматически.
 
-### Другие WSL-дистрибутивы и общие mounts
+Для Git при владельце клона engineer использовать точечный `safe.directory` только для текущего repo в конфигурации agent; не ставить `safe.directory=*`. Это разрешение доверия Git, не Linux-права. Служебные действия Git никогда не выполнять от root.
 
-Диски, подключённые командой Windows `wsl --mount`, могут быть видны WSL-дистрибутивам через `/mnt/wsl`. Во время агентской сессии:
+Launcher должен отслеживать всё дерево процессов сессии, включая фоновые процессы. Для базового одиночного UID при закрытии остановить и проверить отсутствие ВСЕХ процессов agent; предусмотреть cleanup при Ctrl+C, ошибке и закрытии Windows-окна, а также recovery при следующем запуске. Один блок finally не гарантирует cleanup после принудительного завершения launcher.
 
-- не выполнять `wsl --mount` для других дисков;
-- проверить содержимое `/mnt/wsl`;
-- по возможности не держать параллельно запущенными другие WSL-дистрибутивы с чувствительными mounts.
+После остановки процессов root удаляет ACL agent на root-owned шлюзе сессии и проверяет отказ доступа. Не полагаться только на рекурсивное удаление ACL внутри repo: агент мог изменить права файлов, сохранить открытые дескрипторы или cwd. Не делать `wsl --terminate` или `wsl --shutdown`: IDE engineer продолжает работу. Закрытый клон сохраняется для review, а не удаляется автоматически.
 
-### Windows всё ещё может читать Linux
+Отзыв доступа не удаляет копии, уже сохранённые агентом в его home/tmp, и не отменяет утечку по сети. Для изоляции данных между задачами нужны отдельные временные пользователи/среды, а не повторное использование одного agent.
 
-Windows-пользователь может открыть Linux-файлы через `\\wsl.localhost\AgentLab`. Это направление Windows → WSL и оно не даёт агенту обратного доступа к Windows.
+### Возврат изменений
 
-### NTFS performance
+Engineer просматривает diff и коммиты в закрытом клоне, затем переносит выбранные изменения в основной репозиторий через fetch/cherry-pick или patch. Не запускать hooks, скрипты и предложенные агентом команды до review. GitLab fetch/push выполняет engineer своими ключами. Незакоммиченные результаты и новые файлы тоже проверить перед очисткой сессии.
 
-Исходники на DrvFS могут обрабатываться медленнее, чем внутри ext4, особенно при большом количестве маленьких файлов. Кэши Gradle, Maven и CLI остаются внутри `/home/engineer`, поэтому их не следует переносить на Windows-диск.
+## 9. Риски и эксплуатация
 
-Если производительность станет проблемой, безопасный вариант — временно клонировать проект внутрь ext4 и возвращать изменения через Git, а не подключать весь Windows-диск.
+| Риск | Практическая мера |
+|---|---|
+| Агент меняет файлы, с которыми работает человек | Отдельный самостоятельный клон задачи, review diff перед переносом изменений |
+| Агент читает личные ключи или другие проекты | Отдельный UID, закрытый home engineer, ACL только на клон; отрицательные проверки доступа |
+| IDE, JVM, Docker и агенты конкурируют за RAM/CPU | Измерить нагрузку на реальной сборке, ограничить параллелизм; глобальные WSL-лимиты менять с учётом всех дистрибутивов |
+| Остановка WSL обрывает работу | Удалить автоматический terminate из рабочего процесса; обслуживание после завершения сессий |
+| Потеря VHDX или незапушенных данных | Git push плюс отдельный backup и пробное восстановление |
+| Docker обходит границу прав пользователя | Agent без доступа к общему daemon; при невозможности ограничения — отдельная среда |
+| GitLab работает в Windows, но не в WSL | Проверить Linux DNS, CA, SSH и VPN до миграции проектов |
+| Dev-сервис доступен шире ожидаемого | По возможности bind на loopback; для Docker публиковать dev-порт на `127.0.0.1`, проверять фактическую доступность |
 
-### Два отдельных пользователя
+WSL на рабочем ПК зависит от сна и перезагрузок Windows. Она подходит для разработки; постоянно работающие сервисы home lab требуют отдельного решения по доступности.
 
-Если Codex и Claude не должны читать токены и историю друг друга, создать пользователей `codex-engineer` и `claude-engineer` с home permission `700`, затем сделать два отдельных launcher-скрипта. Для большинства личных сценариев один пользователь `engineer` проще и достаточен.
+## 10. Проверка готовности на одном проекте
 
-## 16. Обновление системы
+Все пункты пока не проверены на новой WSL:
 
-Периодически обновлять WSL из Windows:
+- [ ] Выбраны правильные дистрибутив и Linux-пользователь; WSL 2.
+- [ ] GitLab clone/fetch работает из Linux, проверены CA/SSH identity.
+- [ ] Проект находится в `/home/engineer/projects`, а не на `/mnt/c` или `/mnt/e`.
+- [ ] Windows-диски не подключены автоматически; `engineer` без sudo.
+- [ ] IDEA открывает проект, индексирует и импортирует зависимости при выбранных WSL-ограничениях.
+- [ ] Сборка и тесты проходят из IDE и Linux-терминала с нужным JDK.
+- [ ] Debug останавливается на breakpoint; процесс приложения работает в Linux.
+- [ ] Windows-браузер открывает dev-приложение через localhost.
+- [ ] Docker и реальные Testcontainers-тесты проходят, private registry проверен при необходимости.
+- [ ] Agent работает в отдельном клоне с собственной .git; известны MCP и credentials.
+- [ ] От agent подтверждён отказ чтения /home/engineer, SSH-ключей и другого проекта; проверять тестовыми файлами без вывода секретов.
+- [ ] От agent недоступны Docker daemon, SSH-agent socket engineer, sudo и Windows exe; проверки повторены после restart Docker/WSL.
+- [ ] В текущем клоне agent может читать, писать, создавать файлы и локальный commit; engineer может прочитать результат.
+- [ ] Launcher отклоняет путь вне allowlist, symlink-выход, подмену destination, инъекцию аргументов и вторую сессию.
+- [ ] После обычного выхода, Ctrl+C и recovery agent не имеет процессов и доступа к закрытому клону.
+- [ ] Выход из агента оставляет IDE и приложение работающими.
+- [ ] После планового перезапуска WSL проект снова открывается и запускается.
+- [ ] Backup восстановлен в отдельную тестовую WSL и проверены нужные файлы.
 
-```powershell
-wsl --update
-```
+Только после этого переносить остальные проекты. Критерий успеха — полный рабочий цикл без ручного исправления путей и окружения при каждом запуске.
 
-Обновлять Ubuntu только в отдельной административной сессии, когда агенты не запущены:
+## 11. Backup и восстановление
 
-```powershell
-wsl --terminate AgentLab
-```
+GitLab хранит только отправленные данные Git. Сохранять также результаты в /srv/agent-sessions, ACL, реестр сессий и нужные данные обоих пользователей; после восстановления отдельно проверить effective permissions. Отдельно учитывать незакоммиченное, непушенные ветки, `.env`, локальные настройки и нужные секреты. Backup с секретами хранить с соответствующим контролем доступа.
 
-```powershell
-wsl -d AgentLab -u root
-```
-
-```bash
-apt update
-```
-
-```bash
-apt full-upgrade
-```
-
-```bash
-exit
-```
-
-После обслуживания:
-
-```powershell
-wsl --terminate AgentLab
-```
-
-Обновлять Codex и Claude отдельным осознанным действием от пользователя `engineer`, используя текущие официальные инструкции поставщика.
-
-## 17. Резервная копия
-
-Остановить дистрибутив:
-
-```powershell
-wsl --terminate AgentLab
-```
-
-Экспортировать:
+После сохранения работы и закрытия IDE/агентов, в PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\backups' -Force
-```
-
-```powershell
-wsl --export AgentLab 'E:\WSL\backups\AgentLab.tar'
-```
-
-Копия на том же физическом диске защищает от ошибки настройки, но не от поломки диска. Для настоящей резервной копии перенести export на другой физический носитель или backup-хранилище.
-
-Не копировать работающий `ext4.vhdx` вручную. Перед операциями с VHDX WSL должен быть полностью остановлен.
-
-## 18. Удаление песочницы
-
-Сначала создать export, если настройки или данные могут понадобиться.
-
-Команда ниже безвозвратно удаляет регистрацию дистрибутива и его данные:
-
-```powershell
+$backupPath = 'E:\WSL\backups\AgentLab-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.tar'
 wsl --terminate AgentLab
+wsl --export AgentLab $backupPath
 ```
+
+Проверить exit code и наличие файла. Перенести копию на независимый носитель/backup-хранилище: тот же диск E: не защищает от отказа диска. Не копировать работающий VHDX вручную.
+
+Проверить восстановление под НЕЗАНЯТЫМ именем и в новом каталоге:
 
 ```powershell
-wsl --unregister AgentLab
+wsl --import AgentLab-RestoreCheck 'E:\WSL\AgentLab-RestoreCheck' $backupPath --version 2
+wsl -d AgentLab-RestoreCheck -u engineer -- ls -la /home/engineer/projects
 ```
 
-Перед `--unregister` обязательно ещё раз проверить точное имя:
+Перед импортом убедиться, что имя/каталог свободны. В тестовой копии проверить содержимое важных файлов и Git-состояние; не запускать агентов и сервисы с продублированными credentials автоматически. Экспорт пользовательской WSL не является backup Docker Desktop volumes — для них нужны отдельные дампы/копии.
 
-```powershell
-wsl --list --verbose
-```
+## Источники
 
-После unregister удалить оставшийся каталог `E:\WSL\AgentLab` вручную только после проверки, что резервная копия действительно читается и дистрибутив больше не нужен.
+Проверены при обновлении документа 28 октября 2026 года:
 
-## 19. Краткий чек-лист готовности
+- [Microsoft: файловые системы WSL](https://learn.microsoft.com/en-us/windows/wsl/filesystems)
+- [Microsoft: wsl.conf и .wslconfig](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)
+- [Microsoft: команды WSL, export/import](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
+- [JetBrains: работа IntelliJ IDEA с WSL](https://www.jetbrains.com/help/idea/how-to-use-wsl-development-environment-in-product.html)
+- [Docker Desktop: WSL backend и integration](https://docs.docker.com/desktop/features/wsl/)
 
-- [ ] `AgentLab` работает на WSL 2.
-- [ ] `ext4.vhdx` расположен внутри `E:\WSL\AgentLab`.
-- [ ] Пользователь `engineer` не состоит в группе `sudo`.
-- [ ] Пароль пользователя `engineer` заблокирован.
-- [ ] В `/etc/wsl.conf` отключены automount, fstab mounts и interop.
-- [ ] В `.wslconfig` отключены WSLg и localhost forwarding.
-- [ ] `/mnt/c` и `/mnt/e` отсутствуют.
-- [ ] `cmd.exe` и `powershell.exe` не запускаются.
-- [ ] Launcher принимает проекты только из `E:\workspace`.
-- [ ] Launcher принимает только MCP из своего `ValidateSet` и registry.
-- [ ] Claude без `-Mcp` использует закрытый пустой `empty.json`.
-- [ ] Plane token не загружается через shell profile или environment агента; его читает только MCP runner.
-- [ ] `-Mcp plane` всегда используется с проверенным `-PlaneSlug`.
-- [ ] Во время сессии `findmnt -t drvfs` показывает только ожидаемые mounts в `/workspace/codex/` и `/workspace/claude/`.
-- [ ] После выхода `AgentLab` отсутствует в `wsl --list --running`.
-- [ ] У Codex и Claude включены встроенные подтверждения команд.
-- [ ] `node --version` показывает `v24.x`, а `npm --version` завершается успешно.
-- [x] `docker compose version` и `docker run --rm hello-world` работают от пользователя `engineer`.
-- [ ] Принято, что Docker socket даёт агенту повышенные полномочия внутри Docker/WSL-окружения.
-- [ ] Позже выбран и внедрён внешний контроль Docker-образов; до этого Docker-ресурсы ноды не считаются защищёнными от агента.
-- [ ] Существует резервная копия дистрибутива и отдельных проектов.
-
-## Официальные источники
-
-- [Microsoft: Install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
-- [Microsoft: Basic commands for WSL](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
-- [Microsoft: Advanced settings configuration in WSL](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)
-- [Microsoft: File permissions for WSL](https://learn.microsoft.com/en-us/windows/wsl/file-permissions)
-- [Microsoft: WSL interop](https://learn.microsoft.com/en-us/windows/dev-environment/wsl-interop)
-- [Microsoft: WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
-- [Docker: WSL 2 backend on Windows](https://docs.docker.com/desktop/features/wsl/)
-- [Docker Desktop release notes](https://docs.docker.com/desktop/release-notes/)
-- [Node.js: download and package-manager options](https://nodejs.org/en/download)
-- [nvm: installation and update](https://github.com/nvm-sh/nvm#installing-and-updating)
-- [OpenAI: Codex CLI getting started](https://help.openai.com/en/articles/11096431)
-- [OpenAI: Codex CLI package and installer](https://www.npmjs.com/package/@openai/codex)
-- [OpenAI: Codex configuration reference](https://developers.openai.com/codex/config-reference)
-- [Anthropic: Claude Code quickstart](https://code.claude.com/docs/en/quickstart)
-- [Anthropic: Claude Code setup](https://code.claude.com/docs/en/setup)
-- [Anthropic: Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
+- [Git: самостоятельный локальный clone и hardlinks](https://git-scm.com/docs/git-clone.html)
+- [Linux ACL: наследование и effective permissions](https://man7.org/linux/man-pages/man5/acl.5.html)
