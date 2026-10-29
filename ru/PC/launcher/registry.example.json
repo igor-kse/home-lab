@@ -1,0 +1,17 @@
+{
+  "defaultAgent": "codex",
+  "agents": {
+    "codex": "/home/agent/.local/bin/codex",
+    "claude": "/home/agent/.local/bin/claude"
+  },
+  "path": "/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin",
+  "mcps": {
+    "plane": {
+      "label": "Plane",
+      "command": "/home/agent/.config/agent-mcp/plane/run",
+      "args": []
+    }
+  },
+  "planeWorkspaces": [],
+  "isolationReviewed": false
+}

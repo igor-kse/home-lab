@@ -1,0 +1,445 @@
+pipeline {
+    agent {
+        node { label '<censored>' }
+    }
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10', artifactNumToKeepStr: '10'))
+    }
+    environment {
+        ENVIRONMENT = "dev"
+
+        project = "<censored>"
+
+        dockerNetwork = "jobfinder_network"
+        dockerForwardPort = 12000
+        dockerDebugPort = 12001
+
+        chatId = "-1001635941579"
+        telegramUrl = "<censored>"
+        repositoryUrl = "<censored>" // Note: don't add http://
+
+        workingDir = "/opt/elinotify"
+
+        stateFile = "state.log"
+
+        // Volumes
+        opt = "/${workingDir}/${ENVIRONMENT}:/opt/elinotify"
+    }
+    stages {
+        stage("Check branch") {
+            steps {
+                script {
+                    if (env.gitlabTargetBranch != null && env.gitlabTargetBranch != "dev") {
+                        currentBuild.result = 'ABORTED'
+                        error("Target branch is not 'dev', aborting the build.")
+                    }
+                }
+            }
+        }
+        stage("Configure environment") {
+            steps {
+                script {
+                    if (env.gitlabTargetBranch == null) {
+                        env.BRANCH_NAME = env.ENVIRONMENT
+                    } else {
+                        env.BRANCH_NAME = getBranchName(env.gitlabActionType, env.gitlabMergeRequestState)
+                    }
+
+                    env.dockerImage = "${env.project}-${env.BRANCH_NAME}"
+                    env.sonarProject = "${env.project}-${env.BRANCH_NAME}"
+
+                    withSonarQubeEnv('SonarQube') {
+                        withCredentials([usernamePassword(
+                        credentialsId: params.SonarqubeCredentials,
+                        passwordVariable: 'PASSWORD',
+                        usernameVariable: 'USERNAME')]) {
+                            env.sonarqubeProjectStatusCode = sh(script: 'curl -X GET -Iu $USERNAME:$PASSWORD ' + "${env.SONAR_HOST_URL}/api/components/show?component=${env.sonarProject} | grep HTTP", returnStdout: true).trim()
+                        }
+                    }
+
+                    env.buildStartMessage = "CI/CD\nProject ${env.project}-${env.ENVIRONMENT}\nBranch ${env.BRANCH_NAME}\nStarted build #${env.BUILD_NUMBER}"
+                    env.buildDeployMessage = "CI/CD\nProject ${env.project}-${env.ENVIRONMENT}\nBranch ${env.BRANCH_NAME}\nBuild #${env.BUILD_NUMBER}"
+                }
+            }
+        }
+        stage("Trigger Event") {
+            steps {
+                echo """
+                Parameters - ${params}
+                Branch - ${env.gitlabBranch}
+                SourceBranch - ${env.gitlabSourceBranch}
+                ActionType - ${env.gitlabActionType}
+                UserName - ${env.gitlabUserName}
+                UserUsername - ${env.gitlabUserUsername}
+                UserEmail - ${env.gitlabUserEmail}
+                SourceRepoHomepage - ${env.gitlabSourceRepoHomepage}
+                SourceRepoName - ${env.gitlabSourceRepoName}
+                SourceNamespace - ${env.gitlabSourceNamespace}
+                SourceRepoURL - ${env.gitlabSourceRepoURL}
+                SourceRepoSshUrl - ${env.gitlabSourceRepoSshUrl}
+                SourceRepoHttpUrl - ${env.gitlabSourceRepoHttpUrl}
+                MergeRequestTitle - ${env.gitlabMergeRequestTitle}
+                MergeRequestDescription - ${env.gitlabMergeRequestDescription}
+                MergeRequestId - ${env.gitlabMergeRequestId}
+                MergeRequestIid - ${env.gitlabMergeRequestIid}
+                MergeRequestState - ${env.gitlabMergeRequestState}
+                MergedByUser - ${env.gitlabMergedByUser}
+                MergeRequestAssignee - ${env.gitlabMergeRequestAssignee}
+                MergeRequestLastCommit - ${env.gitlabMergeRequestLastCommit}
+                MergeRequestTargetProjectId - ${env.gitlabMergeRequestTargetProjectId}
+                TargetBranch - ${env.gitlabTargetBranch}
+                TargetRepoName - ${env.gitlabTargetRepoName}
+                TargetNamespace - ${env.gitlabTargetNamespace}
+                TargetRepoSshUrl - ${env.gitlabTargetRepoSshUrl}
+                TargetRepoHttpUrl - ${env.gitlabTargetRepoHttpUrl}
+                Before - ${env.gitlabBefore}
+                After - ${env.gitlabAfter}
+                TriggerPhrase - ${env.gitlabTriggerPhrase}
+                BranchName - ${env.BRANCH_NAME}
+                ProfileName - ${env.PROFILE_NAME}
+                SonarProject - ${env.sonarProject}
+                DockerImage - ${env.dockerImage}
+                DockerNetwork - ${env.dockerNetwork}
+                DockerForwardPort - ${env.dockerForwardPort}
+                DockerDebugPort - ${env.dockerDebugPort}
+                SonarQubeStatusCode - ${env.sonarqubeProjectStatusCode}
+                SonarQubeProjectExists - ${env.sonarqubeProjectExists}
+                """
+            }
+        }
+        stage("Pipeline Start Notification") {
+            steps {
+                echo "${env.buildStartMessage}"
+                sh """
+                    curl -X POST -H 'Content-Type: application/json' \\
+                    -d '{"chat_id": "${env.chatId}", "text": "${env.buildStartMessage}","disable_notification": false}' \\
+                    ${env.telegramUrl}
+                    """
+            }
+        }
+        stage("Prepare build image") {
+            steps {
+                sh "docker build config/. -t project-build:${env.project}"
+            }
+        }
+        stage("Git clone") {
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle"
+                    reuseNode true
+                }
+            }
+            steps {
+                sh "rm -rf ${env.project}"
+                withCredentials([usernamePassword(
+                  credentialsId: params.GitlabCredentials,
+                  passwordVariable: 'PASSWORD',
+                  usernameVariable: 'USERNAME')]) {
+                    // Note: sensitive variables, such as `PASSWORD` MUST be enclosed in single quotes
+                    // to avoid vulnerabilities connected with groovy string interpolation.
+                    sh 'git clone https://$USERNAME:$PASSWORD@' + "${env.repositoryUrl} " + "${env.project}"
+                }
+                dir("${env.project}") {
+                    sh "git checkout -b ${env.BRANCH_NAME}-${env.BUILD_NUMBER} origin/${env.ENVIRONMENT}"
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO CLONE REPOSITORY' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Initialize SonarProject") {
+            when {
+                expression { env.sonarqubeProjectStatusCode == "HTTP/1.1 404" }
+            }
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle"
+                    reuseNode true
+                }
+            }
+            steps {
+                dir ("${env.project}") {
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            gradle sonarqube\\
+                            -x test\\
+                            -Dsonar.projectName=${env.sonarProject}\\
+                            -Dsonar.projectKey=${env.sonarProject}
+                        """
+                    }
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO INITIALIZE SONARQUBE PROJECT' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Git merge") {
+            when {
+                expression { env.BRANCH_NAME != env.ENVIRONMENT }
+            }
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle"
+                    reuseNode true
+                }
+            }
+            steps {
+                dir("${env.project}") {
+                    sh "git merge --squash origin/${env.BRANCH_NAME}"
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO MERGE' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Compile") {
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle"
+                    reuseNode true
+                }
+            }
+            steps {
+                dir("${env.project}") {
+                    sh "gradle jar --stacktrace"
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO COMPILE' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Test") {
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle -v /var/run/docker.sock:/var/run/docker.sock"
+                    reuseNode true
+                }
+            }
+            failFast true
+            steps {
+                dir("${env.project}") {
+                    sh "gradle :test --stacktrace"
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO TEST' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Sonarqube analysis") {
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle"
+                    reuseNode true
+                }
+            }
+            steps {
+                dir("${env.project}") {
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            gradle sonarqube\\
+                            -x test\\
+                            -Dsonar.projectName=${env.sonarProject}\\
+                            -Dsonar.projectKey=${env.sonarProject}
+                        """
+                    }
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO SONAR ANALYZE' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Quality Gate") {
+            steps {
+                timeout(time: 1, unit: 'MINUTES') {
+                    script {
+                        def qg = waitForQualityGate()
+                        if (qg.status != 'OK') {
+                            error "Pipeline aborted due to quality gate failure: ${qg.status}"
+                        }
+                    }
+                }
+            }
+            post {
+                failure {
+                    script {
+                        sh "echo 'FAIL TO PASS QUALITY GATE' > ${env.stateFile}"
+                        error "FAIL TO PASS QUALITY GATE"
+                    }
+                }
+            }
+        }
+        stage("Build") {
+            agent {
+                docker {
+                    image "project-build:${env.project}"
+                    args "-v ${env.workingDir}/gradleCache:/home/gradle/.gradle"
+                    reuseNode true
+                }
+            }
+            steps {
+                dir("${env.project}") {
+                    sh "gradle :build -x test"
+                    archiveArtifacts "build/libs/*.jar"
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO BUILD' > ${env.stateFile}"
+                }
+                success {
+                    sh "echo 'SUCCESS' > ${env.stateFile}"
+                }
+            }
+        }
+        stage("Deploy (Dev only)") {
+            when {
+                expression { env.BRANCH_NAME == env.ENVIRONMENT }
+            }
+            environment {
+                dockerContainer = "${env.dockerImage}-${GIT_COMMIT.substring(0, 8)}"
+                grepOldContainers = "docker ps -a --format {{.Names}} | grep ${env.dockerImage}"
+            }
+            steps {
+                dir("${env.project}") {
+
+                    script {
+                        String[] containers = []
+                        def statusCode = sh(script: "${env.grepOldContainers}", returnStatus: true)
+
+                        if (statusCode == 0) {
+                            containers = sh(script: "${env.grepOldContainers}", returnStdout: true).split("\n")
+                        }
+                        echo "Running containers: $containers"
+
+                        if (containers.length > 0 && !containers[0].isEmpty()) {
+                            sh "docker rm -f \$(${env.grepOldContainers})"
+                        }
+                    }
+                    sh "docker build -t ${env.dockerImage} ."
+                    sh """
+                        docker run -d \\
+                        -p ${env.dockerForwardPort}:8080 \\
+                        -p ${env.dockerDebugPort}:8082 \\
+                        -v ${env.opt} \\
+                        --name ${env.dockerContainer} \\
+                        --hostname ${env.dockerContainer} \\
+                        --network  ${env.dockerNetwork} \\
+                        ${env.dockerImage}
+                        """
+
+                    script {
+                        sleep(60)
+                        def isContainerRunning = sh(script: "docker container inspect -f '{{.State.Running}}' ${env.dockerContainer}",
+                                returnStdout: true).trim()
+
+                        if (isContainerRunning == 'true') {
+                            currentBuild.result = 'SUCCESS'
+                        } else {
+                            sh "docker logs ${env.dockerContainer} > ${env.dockerContainer}.log"
+                            archiveArtifacts "${env.dockerContainer}.log"
+                            error "Docker container stopped. See logs in artifacts."
+                        }
+                    }
+                }
+            }
+            post {
+                failure {
+                    sh "echo 'FAIL TO RUN' > ${env.stateFile}"
+                }
+                success {
+                    sh "echo 'SUCCESS' > ${env.stateFile}"
+                }
+            }
+        }
+    }
+    post {
+        always {
+            script {
+                def state = readFile(file: "${env.stateFile}").trim().replace("\n", "")
+
+                String deployMessage = "${env.buildDeployMessage} - ${state}"
+                echo "${deployMessage}"
+
+                sh """
+                    curl -X POST -H 'Content-Type: application/json' \\
+                    -d '{"chat_id": "${env.chatId}", "text": "${deployMessage}", "disable_notification": false}' \\
+                    ${env.telegramUrl}
+                    """
+
+                String message = "##CI/CD Project ${env.project}-${env.ENVIRONMENT} CI/CD \n\n __Branch:__ `${env.BRANCH_NAME}` \n\n __Status:__ "
+                echo "${message} - ${state}"
+
+                try {
+                    if (state == "SUCCESS") {
+                        addGitLabMRComment(comment: "${message} {+${state}+}")
+                    } else if (state == "FAIL TO PASS QUALITY GATE") {
+                        withSonarQubeEnv('SonarQube') {
+                            addGitLabMRComment(comment: "${message} {-${state}-} - " +
+                                    "[Sonarqube analysis](${env.SONAR_HOST_URL}/dashboard?id=${env.sonarProject})")
+                        }
+                    } else {
+                        addGitLabMRComment(comment: "${message} {-${state}-}")
+                    }
+                } catch (Exception e) {
+                    echo 'Err: ' + e.toString()
+                }
+            }
+           cleanWs()
+            dir("${env.WORKSPACE}") {
+                deleteDir()
+            }
+            dir("${env.WORKSPACE}@tmp") {
+                deleteDir()
+            }
+        }
+        success {
+            withSonarQubeEnv('SonarQube') {
+                withCredentials([usernamePassword(
+                  credentialsId: params.SonarqubeCredentials,
+                  passwordVariable: 'PASSWORD',
+                  usernameVariable: 'USERNAME')]) {
+                    script {
+                        if (env.gitlabMergeRequestState == 'merged') {
+                            sh """
+                            curl -X POST -Iu admin:<censored>  \\
+                            ${env.SONAR_HOST_URL}/api/projects/delete?project=${env.project}-${env.gitlabSourceBranch}
+                            """
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+def getBranchName(actionType, mergeRequestState) {
+    if (actionType == 'MERGE') {
+        if (mergeRequestState == 'merged') {
+            return env.gitlabTargetBranch
+        } else {
+            return env.gitlabSourceBranch
+        }
+    }
+    if (actionType == 'NOTE') {
+        return env.gitlabSourceBranch
+    }
+    return env.ENVIRONMENT
+}
