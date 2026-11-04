@@ -43,6 +43,3 @@ For agent setup, start with [Your first homeLab session](PC/launcher/first-run.m
 - [Setting up your devices: a step-by-step guide](Apple/Setup-Settings-Impl.md)
 - [Personal and work device setup](Apple/Setup-Settings.md)
 
-## Skills development
-
-- [Rebuilding Java/backend skills in 28 weeks](Career/%5BIMPORTANT%5D%20Skills-refresh.md)

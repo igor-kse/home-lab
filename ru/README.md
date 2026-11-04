@@ -43,6 +43,3 @@
 - [Настройка сетапа: пошаговая инструкция](Apple/Setup-Settings-Impl.md)
 - [Настройки личного и рабочего сетапа](Apple/Setup-Settings.md)
 
-## Развитие навыков
-
-- [Восстановление Java/backend экспертизы за 28 недель](Career/%5BIMPORTANT%5D%20Skills-refresh.md)
