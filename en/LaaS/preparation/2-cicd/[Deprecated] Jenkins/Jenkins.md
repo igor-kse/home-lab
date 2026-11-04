@@ -1,5 +1,7 @@
 # Jenkins: Install controller and local Docker-agent
 
+> PowerShell/Bash blocks below are also saved in the `scripts-Jenkins` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 ## 1. Objective and outcome chart
 
 This instruction picks up Jenkins on a Fedora laptop `elitebook-server` for local pet projects.
@@ -133,17 +135,25 @@ These layers are added after a successful Jenkins checkpoint.
 
 ### 3.1. Check time, disk and memory
 
+Script file: [Jenkins.block-001.sh](scripts-Jenkins/Jenkins.block-001.sh).
+
 ```bash
 hostnamectl
 ```
+
+Script file: [Jenkins.block-002.sh](scripts-Jenkins/Jenkins.block-002.sh).
 
 ```bash
 timedatectl
 ```
 
+Script file: [Jenkins.block-003.sh](scripts-Jenkins/Jenkins.block-003.sh).
+
 ```bash
 free -h
 ```
+
+Script file: [Jenkins.block-004.sh](scripts-Jenkins/Jenkins.block-004.sh).
 
 ```bash
 df -h / /srv /var/lib/docker
@@ -161,6 +171,8 @@ Jenkins controller itself is not a heavy-duty service, with workspaces, build hi
 
 ### 3.2. Check the LAN IP and port
 
+Script file: [Jenkins.block-005.sh](scripts-Jenkins/Jenkins.block-005.sh).
+
 ```bash
 ip -br -4 addr
 ```
@@ -173,11 +185,15 @@ For the current server is used:
 
 Check that the port `8080/tcp` free:
 
+Script file: [Jenkins.block-006.sh](scripts-Jenkins/Jenkins.block-006.sh).
+
 ```bash
 sudo ss -lntp | grep -E ':8080\b' || true
 ```
 
 Check out Docker's publications:
+
+Script file: [Jenkins.block-007.sh](scripts-Jenkins/Jenkins.block-007.sh).
 
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'
@@ -191,21 +207,31 @@ It is desirable to fix `192.168.100.220` behind a laptop in the router's DHCP se
 
 Instructions must be completed before Jenkins is installed [Docker Engine: Installation and Inspection](../../0-server-initial/Docker.md).
 
+Script file: [Jenkins.block-008.sh](scripts-Jenkins/Jenkins.block-008.sh).
+
 ```bash
 sudo docker version
 ```
+
+Script file: [Jenkins.block-009.sh](scripts-Jenkins/Jenkins.block-009.sh).
 
 ```bash
 sudo docker compose version
 ```
 
+Script file: [Jenkins.block-010.sh](scripts-Jenkins/Jenkins.block-010.sh).
+
 ```bash
 sudo docker buildx version
 ```
 
+Script file: [Jenkins.block-011.sh](scripts-Jenkins/Jenkins.block-011.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
+
+Script file: [Jenkins.block-012.sh](scripts-Jenkins/Jenkins.block-012.sh).
 
 ```bash
 sudo systemctl is-active docker
@@ -221,9 +247,13 @@ Expected:
 
 Network `infrastructure` It is already created during installation `postgres-main` It's used by Forgejo.
 
+Script file: [Jenkins.block-013.sh](scripts-Jenkins/Jenkins.block-013.sh).
+
 ```bash
 sudo docker network inspect infrastructure >/dev/null && echo infrastructure-network-ok
 ```
+
+Script file: [Jenkins.block-014.sh](scripts-Jenkins/Jenkins.block-014.sh).
 
 ```bash
 sudo docker network inspect infrastructure --format '{{.Internal}}'
@@ -242,9 +272,13 @@ Don't create a second network with a similar name. Jenkins Compose connects to a
 
 Forgejo is not a technical prerequisite for running UI Jenkins, but must be available before setting up the first pipeline.
 
+Script file: [Jenkins.block-015.sh](scripts-Jenkins/Jenkins.block-015.sh).
+
 ```bash
 cd /srv/forgejo && sudo docker compose ps
 ```
+
+Script file: [Jenkins.block-016.sh](scripts-Jenkins/Jenkins.block-016.sh).
 
 ```bash
 curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://192.168.100.220:3000/
@@ -256,15 +290,21 @@ Permissible HTTP code— `200`, `302` or `303`.
 
 ## 4. Create Jenkins catalogs
 
+Script file: [Jenkins.block-017.sh](scripts-Jenkins/Jenkins.block-017.sh).
+
 ```bash
 sudo mkdir -p /srv/jenkins/home /srv/jenkins/agent /srv/jenkins/backups
 ```
 
 Jenkins Images Use UID/GID `1000:1000`:
 
+Script file: [Jenkins.block-018.sh](scripts-Jenkins/Jenkins.block-018.sh).
+
 ```bash
 sudo chown -R 1000:1000 /srv/jenkins/home /srv/jenkins/agent
 ```
+
+Script file: [Jenkins.block-019.sh](scripts-Jenkins/Jenkins.block-019.sh).
 
 ```bash
 sudo chmod 750 /srv/jenkins/home /srv/jenkins/agent
@@ -272,15 +312,21 @@ sudo chmod 750 /srv/jenkins/home /srv/jenkins/agent
 
 Leave the backup directory under root control:
 
+Script file: [Jenkins.block-020.sh](scripts-Jenkins/Jenkins.block-020.sh).
+
 ```bash
 sudo chown root:root /srv/jenkins/backups
 ```
+
+Script file: [Jenkins.block-021.sh](scripts-Jenkins/Jenkins.block-021.sh).
 
 ```bash
 sudo chmod 700 /srv/jenkins/backups
 ```
 
 Check:
+
+Script file: [Jenkins.block-022.sh](scripts-Jenkins/Jenkins.block-022.sh).
 
 ```bash
 sudo ls -ld /srv/jenkins /srv/jenkins/home /srv/jenkins/agent /srv/jenkins/backups
@@ -293,6 +339,8 @@ Do not use the same directory for `JENKINS_HOME` and a workspace agent.
 ## 5. Create local parameters
 
 ### 5.1. Find out the GID Docker socket
+
+Script file: [Jenkins.block-023.sh](scripts-Jenkins/Jenkins.block-023.sh).
 
 ```bash
 sudo stat -c '%g %G %n' /var/run/docker.sock
@@ -309,6 +357,8 @@ The number on a particular server may be different. It is added by the agent as 
 If Docker is reinstalled or the group has changed, the value must be re-checked and the agent container recreated.
 
 ### 5.2. Create `/srv/jenkins/.env`
+
+Script file: [Jenkins.block-024.sh](scripts-Jenkins/Jenkins.block-024.sh).
 
 ```bash
 sudoedit /srv/jenkins/.env
@@ -337,9 +387,13 @@ Rules:
 
 Close the file:
 
+Script file: [Jenkins.block-025.sh](scripts-Jenkins/Jenkins.block-025.sh).
+
 ```bash
 sudo chmod 600 /srv/jenkins/.env
 ```
+
+Script file: [Jenkins.block-026.sh](scripts-Jenkins/Jenkins.block-026.sh).
 
 ```bash
 sudo stat -c '%a %U:%G %n' /srv/jenkins/.env
@@ -356,6 +410,8 @@ Expected:
 ## 6. Create a local Docker-agent image
 
 Controller uses an official image without a Docker CLI. For an agent, a small derivative image is created with Git, Docker CLI, Buildx, Compose, `curl` and `jq`.
+
+Script file: [Jenkins.block-027.sh](scripts-Jenkins/Jenkins.block-027.sh).
 
 ```bash
 sudoedit /srv/jenkins/Dockerfile.agent
@@ -402,9 +458,13 @@ This Dockerfile:
 
 Check the rights:
 
+Script file: [Jenkins.block-028.sh](scripts-Jenkins/Jenkins.block-028.sh).
+
 ```bash
 sudo chown root:root /srv/jenkins/Dockerfile.agent
 ```
+
+Script file: [Jenkins.block-029.sh](scripts-Jenkins/Jenkins.block-029.sh).
 
 ```bash
 sudo chmod 644 /srv/jenkins/Dockerfile.agent
@@ -413,6 +473,8 @@ sudo chmod 644 /srv/jenkins/Dockerfile.agent
 ---
 
 ## 7. Create a Docker Compose configuration
+
+Script file: [Jenkins.block-030.sh](scripts-Jenkins/Jenkins.block-030.sh).
 
 ```bash
 sudoedit /srv/jenkins/compose.yaml
@@ -520,9 +582,13 @@ Restrictions `mem_limit` and `cpus` They do not limit the build containers that 
 
 Close the Compose file from accidental change:
 
+Script file: [Jenkins.block-031.sh](scripts-Jenkins/Jenkins.block-031.sh).
+
 ```bash
 sudo chown root:root /srv/jenkins/compose.yaml
 ```
+
+Script file: [Jenkins.block-032.sh](scripts-Jenkins/Jenkins.block-032.sh).
 
 ```bash
 sudo chmod 600 /srv/jenkins/compose.yaml
@@ -530,13 +596,19 @@ sudo chmod 600 /srv/jenkins/compose.yaml
 
 Check the configuration without inferring substituted values:
 
+Script file: [Jenkins.block-033.sh](scripts-Jenkins/Jenkins.block-033.sh).
+
 ```bash
 cd /srv/jenkins
 ```
 
+Script file: [Jenkins.block-034.sh](scripts-Jenkins/Jenkins.block-034.sh).
+
 ```bash
 sudo docker compose config --quiet
 ```
+
+Script file: [Jenkins.block-035.sh](scripts-Jenkins/Jenkins.block-035.sh).
 
 ```bash
 sudo docker compose --profile agent config --quiet
@@ -547,6 +619,8 @@ Both commands must be completed without withdrawal or error.
 > Do not `sudo docker compose --profile agent config` without `--quiet` after the addition of this `JENKINS_AGENT_SECRET`: The full output contains a secret agent.
 
 Check that the LAN IP is from `.env` exists on the server:
+
+Script file: [Jenkins.block-036.sh](scripts-Jenkins/Jenkins.block-036.sh).
 
 ```bash
 sudo awk -F= '$1 == "JENKINS_HOST" {print $2}' /srv/jenkins/.env | xargs -I{} ip -4 addr show to {}/32
@@ -560,9 +634,13 @@ An empty result means an incorrect IP.
 
 ### 8.1. Download the image
 
+Script file: [Jenkins.block-037.sh](scripts-Jenkins/Jenkins.block-037.sh).
+
 ```bash
 cd /srv/jenkins
 ```
+
+Script file: [Jenkins.block-038.sh](scripts-Jenkins/Jenkins.block-038.sh).
 
 ```bash
 sudo docker compose pull jenkins
@@ -572,11 +650,15 @@ sudo docker compose pull jenkins
 
 Until a secret agent is created, a profile `agent` not include:
 
+Script file: [Jenkins.block-039.sh](scripts-Jenkins/Jenkins.block-039.sh).
+
 ```bash
 sudo docker compose up -d jenkins
 ```
 
 ### 8.3. Check status
+
+Script file: [Jenkins.block-040.sh](scripts-Jenkins/Jenkins.block-040.sh).
 
 ```bash
 sudo docker compose ps
@@ -584,11 +666,15 @@ sudo docker compose ps
 
 The first launch and initialization of the plugins can take several minutes `healthy`:
 
+Script file: [Jenkins.block-041.sh](scripts-Jenkins/Jenkins.block-041.sh).
+
 ```bash
 sudo docker inspect --format '{{.State.Health.Status}}' jenkins
 ```
 
 Check out the latest magazines:
+
+Script file: [Jenkins.block-042.sh](scripts-Jenkins/Jenkins.block-042.sh).
 
 ```bash
 sudo docker compose logs --tail=150 jenkins
@@ -597,6 +683,8 @@ sudo docker compose logs --tail=150 jenkins
 There should be no cyclical restart, `Permission denied`, `No space left on device` Java OutOfMemoryError.
 
 Check the version:
+
+Script file: [Jenkins.block-043.sh](scripts-Jenkins/Jenkins.block-043.sh).
 
 ```bash
 sudo docker compose exec jenkins java -jar /usr/share/jenkins/jenkins.war --version
@@ -610,13 +698,19 @@ Expected:
 
 ### 8.4. Check HTTP on the server
 
+Script file: [Jenkins.block-044.sh](scripts-Jenkins/Jenkins.block-044.sh).
+
 ```bash
 JENKINS_HOST=$(sudo sed -n 's/^JENKINS_HOST=//p' /srv/jenkins/.env)
 ```
 
+Script file: [Jenkins.block-045.sh](scripts-Jenkins/Jenkins.block-045.sh).
+
 ```bash
 JENKINS_PORT=$(sudo sed -n 's/^JENKINS_PORT=//p' /srv/jenkins/.env)
 ```
+
+Script file: [Jenkins.block-046.sh](scripts-Jenkins/Jenkins.block-046.sh).
 
 ```bash
 curl -sS -o /dev/null -w 'HTTP %{http_code}\n' "http://${JENKINS_HOST}:${JENKINS_PORT}/login"
@@ -629,6 +723,8 @@ Permissible result – HTTP `200` redirect `302/303`.
 ## 9. Check access from the local network
 
 On a working computer, run in PowerShell:
+
+Script file: [Jenkins.block-047.ps1](scripts-Jenkins/Jenkins.block-047.ps1).
 
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 8080
@@ -648,9 +744,13 @@ http://192.168.100.220:8080
 
 If HTTP verification on the server is successful, but the working computer is not connected, check the firewalld:
 
+Script file: [Jenkins.block-048.sh](scripts-Jenkins/Jenkins.block-048.sh).
+
 ```bash
 sudo firewall-cmd --get-active-zones
 ```
+
+Script file: [Jenkins.block-049.sh](scripts-Jenkins/Jenkins.block-049.sh).
 
 ```bash
 sudo firewall-cmd --list-all
@@ -658,13 +758,19 @@ sudo firewall-cmd --list-all
 
 If `8080/tcp` If you lock it, add it only to the active zone of the home LAN interface `FedoraWorkstation`; use the actual area:
 
+Script file: [Jenkins.block-050.sh](scripts-Jenkins/Jenkins.block-050.sh).
+
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=8080/tcp
 ```
 
+Script file: [Jenkins.block-051.sh](scripts-Jenkins/Jenkins.block-051.sh).
+
 ```bash
 sudo firewall-cmd --reload
 ```
+
+Script file: [Jenkins.block-052.sh](scripts-Jenkins/Jenkins.block-052.sh).
 
 ```bash
 sudo firewall-cmd --zone=FedoraWorkstation --list-ports
@@ -679,6 +785,8 @@ Do not configure port forwarding for `8080` Don't open Jenkins on the Internet o
 ### 10.1. Get an initial admin password
 
 On the Fedora server:
+
+Script file: [Jenkins.block-053.sh](scripts-Jenkins/Jenkins.block-053.sh).
 
 ```bash
 sudo docker compose -f /srv/jenkins/compose.yaml exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
@@ -829,6 +937,8 @@ Open the page `docker-agent`. Jenkins will show you a secret and an example conn
 
 ### 11.2. Record an agent secret
 
+Script file: [Jenkins.block-054.sh](scripts-Jenkins/Jenkins.block-054.sh).
+
 ```bash
 sudoedit /srv/jenkins/.env
 ```
@@ -847,9 +957,13 @@ JENKINS_AGENT_SECRET=Significance_Iz_JENKINS
 
 Re-check the rights without displaying the content:
 
+Script file: [Jenkins.block-055.sh](scripts-Jenkins/Jenkins.block-055.sh).
+
 ```bash
 sudo chmod 600 /srv/jenkins/.env
 ```
+
+Script file: [Jenkins.block-056.sh](scripts-Jenkins/Jenkins.block-056.sh).
 
 ```bash
 sudo stat -c '%a %U:%G %n' /srv/jenkins/.env
@@ -857,9 +971,13 @@ sudo stat -c '%a %U:%G %n' /srv/jenkins/.env
 
 ### 11.3. Collect an agent image
 
+Script file: [Jenkins.block-057.sh](scripts-Jenkins/Jenkins.block-057.sh).
+
 ```bash
 cd /srv/jenkins
 ```
+
+Script file: [Jenkins.block-058.sh](scripts-Jenkins/Jenkins.block-058.sh).
 
 ```bash
 sudo docker compose --profile agent build --pull jenkins-agent
@@ -873,11 +991,15 @@ Temporary failure resolving 'deb.debian.org'
 
 First, check the Fedora DNS host:
 
+Script file: [Jenkins.block-059.sh](scripts-Jenkins/Jenkins.block-059.sh).
+
 ```bash
 getent ahosts deb.debian.org
 ```
 
 Then check the regular container on the Jenkins network:
+
+Script file: [Jenkins.block-060.sh](scripts-Jenkins/Jenkins.block-060.sh).
 
 ```bash
 sudo docker run --rm --network jenkins jenkins/inbound-agent:3384.v60d89463d9e0-1-jdk21 getent ahosts deb.debian.org
@@ -891,13 +1013,19 @@ network: host
 
 If the DNS does not already work on the Fedora host, do not mask the problem with a public DNS inside the same container: first fix the system DNS / NetworkManager `jenkins` — No, collect before changing Docker daemon:
 
+Script file: [Jenkins.block-061.sh](scripts-Jenkins/Jenkins.block-061.sh).
+
 ```bash
 cat /etc/resolv.conf
 ```
 
+Script file: [Jenkins.block-062.sh](scripts-Jenkins/Jenkins.block-062.sh).
+
 ```bash
 sudo docker network inspect jenkins
 ```
+
+Script file: [Jenkins.block-063.sh](scripts-Jenkins/Jenkins.block-063.sh).
 
 ```bash
 sudo docker run --rm jenkins/inbound-agent:3384.v60d89463d9e0-1-jdk21 cat /etc/resolv.conf
@@ -907,9 +1035,13 @@ Do not publish content `/srv/jenkins/.env` Diagnosing DNS.
 
 Check the installed tools without running a permanent agent:
 
+Script file: [Jenkins.block-064.sh](scripts-Jenkins/Jenkins.block-064.sh).
+
 ```bash
 sudo docker run --rm local/jenkins-agent:3384-jdk21-docker docker --version
 ```
+
+Script file: [Jenkins.block-065.sh](scripts-Jenkins/Jenkins.block-065.sh).
 
 ```bash
 sudo docker run --rm local/jenkins-agent:3384-jdk21-docker git --version
@@ -917,13 +1049,19 @@ sudo docker run --rm local/jenkins-agent:3384-jdk21-docker git --version
 
 ### 11.4. Launch an agent
 
+Script file: [Jenkins.block-066.sh](scripts-Jenkins/Jenkins.block-066.sh).
+
 ```bash
 sudo docker compose --profile agent up -d jenkins-agent
 ```
 
+Script file: [Jenkins.block-067.sh](scripts-Jenkins/Jenkins.block-067.sh).
+
 ```bash
 sudo docker compose --profile agent ps
 ```
+
+Script file: [Jenkins.block-068.sh](scripts-Jenkins/Jenkins.block-068.sh).
 
 ```bash
 sudo docker compose --profile agent logs --tail=100 jenkins-agent
@@ -942,19 +1080,27 @@ UI node `docker-agent` should `online`.
 
 ### 11.5. Check the Docker from the agent
 
+Script file: [Jenkins.block-069.sh](scripts-Jenkins/Jenkins.block-069.sh).
+
 ```bash
 sudo docker compose --profile agent exec jenkins-agent docker version
 ```
 
 Output must include Client and Server.
 
+Script file: [Jenkins.block-070.sh](scripts-Jenkins/Jenkins.block-070.sh).
+
 ```bash
 sudo docker compose --profile agent exec jenkins-agent docker compose version
 ```
 
+Script file: [Jenkins.block-071.sh](scripts-Jenkins/Jenkins.block-071.sh).
+
 ```bash
 sudo docker compose --profile agent exec jenkins-agent docker buildx version
 ```
+
+Script file: [Jenkins.block-072.sh](scripts-Jenkins/Jenkins.block-072.sh).
 
 ```bash
 sudo docker compose --profile agent exec jenkins-agent id
@@ -965,6 +1111,8 @@ If Docker returns `permission denied` on socket:
 1. Get the GID back through again `sudo stat -c '%g' /var/run/docker.sock`;
 2. correct `DOCKER_GID` into `/srv/jenkins/.env`;
 3. Recreate only the agent:
+
+Script file: [Jenkins.block-073.sh](scripts-Jenkins/Jenkins.block-073.sh).
 
 ```bash
 cd /srv/jenkins && sudo docker compose --profile agent up -d --force-recreate jenkins-agent
@@ -1065,6 +1213,8 @@ After checking, delete the temporary job or leave it off as diagnostic. Don't ad
 
 ### 13.1. Check out Forgejo from Agent
 
+Script file: [Jenkins.block-074.sh](scripts-Jenkins/Jenkins.block-074.sh).
+
 ```bash
 sudo docker compose -f /srv/jenkins/compose.yaml --profile agent exec jenkins-agent curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://forgejo:3000/
 ```
@@ -1073,6 +1223,8 @@ The acceptable outcome is— `200`, `302` or `303`.
 
 ### 13.2. Check the controller from the agent
 
+Script file: [Jenkins.block-075.sh](scripts-Jenkins/Jenkins.block-075.sh).
+
 ```bash
 sudo docker compose -f /srv/jenkins/compose.yaml --profile agent exec jenkins-agent curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://jenkins:8080/login
 ```
@@ -1080,6 +1232,8 @@ sudo docker compose -f /srv/jenkins/compose.yaml --profile agent exec jenkins-ag
 Expected `200` Or redirect.
 
 ### 13.3. Check the permission of names
+
+Script file: [Jenkins.block-076.sh](scripts-Jenkins/Jenkins.block-076.sh).
 
 ```bash
 sudo docker compose -f /srv/jenkins/compose.yaml --profile agent exec jenkins-agent getent hosts jenkins forgejo postgres-main
@@ -1125,9 +1279,13 @@ At the end of the pipeline, use `deleteDir()` Do not remove shared caches simult
 
 Check:
 
+Script file: [Jenkins.block-077.sh](scripts-Jenkins/Jenkins.block-077.sh).
+
 ```bash
 sudo du -sh /srv/jenkins/home /srv/jenkins/agent
 ```
+
+Script file: [Jenkins.block-078.sh](scripts-Jenkins/Jenkins.block-078.sh).
 
 ```bash
 sudo docker system df
@@ -1172,17 +1330,25 @@ Rules:
 
 On Fedora:
 
+Script file: [Jenkins.block-079.sh](scripts-Jenkins/Jenkins.block-079.sh).
+
 ```bash
 sudo docker stats --no-stream jenkins jenkins-agent
 ```
+
+Script file: [Jenkins.block-080.sh](scripts-Jenkins/Jenkins.block-080.sh).
 
 ```bash
 free -h
 ```
 
+Script file: [Jenkins.block-081.sh](scripts-Jenkins/Jenkins.block-081.sh).
+
 ```bash
 df -h /srv /var/lib/docker
 ```
+
+Script file: [Jenkins.block-082.sh](scripts-Jenkins/Jenkins.block-082.sh).
 
 ```bash
 sudo journalctl -u docker --since '1 hour ago' --no-pager
@@ -1198,13 +1364,19 @@ Jenkins backup should include `JENKINS_HOME`. Workspace agent and Docker build c
 
 For the agreed first copy, stop the agent and controller:
 
+Script file: [Jenkins.block-083.sh](scripts-Jenkins/Jenkins.block-083.sh).
+
 ```bash
 cd /srv/jenkins
 ```
 
+Script file: [Jenkins.block-084.sh](scripts-Jenkins/Jenkins.block-084.sh).
+
 ```bash
 sudo docker compose --profile agent stop jenkins-agent
 ```
+
+Script file: [Jenkins.block-085.sh](scripts-Jenkins/Jenkins.block-085.sh).
 
 ```bash
 sudo docker compose stop jenkins
@@ -1212,11 +1384,15 @@ sudo docker compose stop jenkins
 
 Make sure that the containers are stopped:
 
+Script file: [Jenkins.block-086.sh](scripts-Jenkins/Jenkins.block-086.sh).
+
 ```bash
 sudo docker compose --profile agent ps -a
 ```
 
 Create an archive:
+
+Script file: [Jenkins.block-087.sh](scripts-Jenkins/Jenkins.block-087.sh).
 
 ```bash
 sudo tar --xattrs --selinux -C /srv/jenkins -czf "/srv/jenkins/backups/jenkins-$(date +%F-%H%M%S).tar.gz" home compose.yaml Dockerfile.agent .env
@@ -1224,11 +1400,15 @@ sudo tar --xattrs --selinux -C /srv/jenkins -czf "/srv/jenkins/backups/jenkins-$
 
 Close the reading:
 
+Script file: [Jenkins.block-088.sh](scripts-Jenkins/Jenkins.block-088.sh).
+
 ```bash
 sudo chmod 600 /srv/jenkins/backups/jenkins-*.tar.gz
 ```
 
 Check the latest archive without unpacking:
+
+Script file: [Jenkins.block-089.sh](scripts-Jenkins/Jenkins.block-089.sh).
 
 ```bash
 sudo sh -c 'latest=$(ls -1t /srv/jenkins/backups/jenkins-*.tar.gz | head -n1); tar -tzf "$latest" | head -n 30'
@@ -1236,13 +1416,19 @@ sudo sh -c 'latest=$(ls -1t /srv/jenkins/backups/jenkins-*.tar.gz | head -n1); t
 
 Start the Controller and Agent again:
 
+Script file: [Jenkins.block-090.sh](scripts-Jenkins/Jenkins.block-090.sh).
+
 ```bash
 sudo docker compose up -d jenkins
 ```
 
+Script file: [Jenkins.block-091.sh](scripts-Jenkins/Jenkins.block-091.sh).
+
 ```bash
 sudo docker compose --profile agent up -d jenkins-agent
 ```
+
+Script file: [Jenkins.block-092.sh](scripts-Jenkins/Jenkins.block-092.sh).
 
 ```bash
 sudo docker compose --profile agent ps
@@ -1262,9 +1448,13 @@ Important:
 
 Before the reboot:
 
+Script file: [Jenkins.block-093.sh](scripts-Jenkins/Jenkins.block-093.sh).
+
 ```bash
 systemctl --failed
 ```
+
+Script file: [Jenkins.block-094.sh](scripts-Jenkins/Jenkins.block-094.sh).
 
 ```bash
 cd /srv/jenkins && sudo docker compose --profile agent ps
@@ -1272,27 +1462,39 @@ cd /srv/jenkins && sudo docker compose --profile agent ps
 
 Reboot:
 
+Script file: [Jenkins.block-095.sh](scripts-Jenkins/Jenkins.block-095.sh).
+
 ```bash
 sudo reboot
 ```
 
 After recovering the SSH:
 
+Script file: [Jenkins.block-096.sh](scripts-Jenkins/Jenkins.block-096.sh).
+
 ```bash
 sudo systemctl status docker --no-pager
 ```
+
+Script file: [Jenkins.block-097.sh](scripts-Jenkins/Jenkins.block-097.sh).
 
 ```bash
 cd /srv/jenkins && sudo docker compose --profile agent ps
 ```
 
+Script file: [Jenkins.block-098.sh](scripts-Jenkins/Jenkins.block-098.sh).
+
 ```bash
 sudo docker inspect --format '{{.State.Health.Status}}' jenkins
 ```
 
+Script file: [Jenkins.block-099.sh](scripts-Jenkins/Jenkins.block-099.sh).
+
 ```bash
 curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://192.168.100.220:8080/login
 ```
+
+Script file: [Jenkins.block-100.sh](scripts-Jenkins/Jenkins.block-100.sh).
 
 ```bash
 sudo docker compose --profile agent logs --tail=50 jenkins-agent
@@ -1315,11 +1517,15 @@ Output expected:
 
 perform from `/srv/jenkins`:
 
+Script file: [Jenkins.block-101.sh](scripts-Jenkins/Jenkins.block-101.sh).
+
 ```bash
 cd /srv/jenkins
 ```
 
 The status of all services, including profile agent:
+
+Script file: [Jenkins.block-102.sh](scripts-Jenkins/Jenkins.block-102.sh).
 
 ```bash
 sudo docker compose --profile agent ps
@@ -1327,11 +1533,15 @@ sudo docker compose --profile agent ps
 
 Controller logs:
 
+Script file: [Jenkins.block-103.sh](scripts-Jenkins/Jenkins.block-103.sh).
+
 ```bash
 sudo docker compose logs --tail=150 jenkins
 ```
 
 Agent magazines:
+
+Script file: [Jenkins.block-104.sh](scripts-Jenkins/Jenkins.block-104.sh).
 
 ```bash
 sudo docker compose --profile agent logs --tail=150 jenkins-agent
@@ -1339,11 +1549,15 @@ sudo docker compose --profile agent logs --tail=150 jenkins-agent
 
 Keep track of magazines in real time; output— `Ctrl+C`:
 
+Script file: [Jenkins.block-105.sh](scripts-Jenkins/Jenkins.block-105.sh).
+
 ```bash
 sudo docker compose --profile agent logs -f
 ```
 
 Restart the controller:
+
+Script file: [Jenkins.block-106.sh](scripts-Jenkins/Jenkins.block-106.sh).
 
 ```bash
 sudo docker compose restart jenkins
@@ -1351,11 +1565,15 @@ sudo docker compose restart jenkins
 
 Reboot agent:
 
+Script file: [Jenkins.block-107.sh](scripts-Jenkins/Jenkins.block-107.sh).
+
 ```bash
 sudo docker compose --profile agent restart jenkins-agent
 ```
 
 Check Docker from the agent:
+
+Script file: [Jenkins.block-108.sh](scripts-Jenkins/Jenkins.block-108.sh).
 
 ```bash
 sudo docker compose --profile agent exec jenkins-agent docker info
@@ -1363,11 +1581,15 @@ sudo docker compose --profile agent exec jenkins-agent docker info
 
 Verify resources:
 
+Script file: [Jenkins.block-109.sh](scripts-Jenkins/Jenkins.block-109.sh).
+
 ```bash
 sudo docker stats --no-stream jenkins jenkins-agent
 ```
 
 Check the size of the data:
+
+Script file: [Jenkins.block-110.sh](scripts-Jenkins/Jenkins.block-110.sh).
 
 ```bash
 sudo du -sh /srv/jenkins/home /srv/jenkins/agent /srv/jenkins/backups
@@ -1375,11 +1597,15 @@ sudo du -sh /srv/jenkins/home /srv/jenkins/agent /srv/jenkins/backups
 
 Check out Docker Disk Use:
 
+Script file: [Jenkins.block-111.sh](scripts-Jenkins/Jenkins.block-111.sh).
+
 ```bash
 sudo docker system df
 ```
 
 Stop without deleting data:
+
+Script file: [Jenkins.block-112.sh](scripts-Jenkins/Jenkins.block-112.sh).
 
 ```bash
 sudo docker compose --profile agent stop
@@ -1387,9 +1613,13 @@ sudo docker compose --profile agent stop
 
 Run again:
 
+Script file: [Jenkins.block-113.sh](scripts-Jenkins/Jenkins.block-113.sh).
+
 ```bash
 sudo docker compose up -d jenkins
 ```
+
+Script file: [Jenkins.block-114.sh](scripts-Jenkins/Jenkins.block-114.sh).
 
 ```bash
 sudo docker compose --profile agent up -d jenkins-agent
@@ -1415,21 +1645,31 @@ image: jenkins/jenkins:NEW_LTS_PATCH-jdk21
 
 4. Download and recreate only the controller:
 
+Script file: [Jenkins.block-115.sh](scripts-Jenkins/Jenkins.block-115.sh).
+
 ```bash
 cd /srv/jenkins
 ```
+
+Script file: [Jenkins.block-116.sh](scripts-Jenkins/Jenkins.block-116.sh).
 
 ```bash
 sudo docker compose pull jenkins
 ```
 
+Script file: [Jenkins.block-117.sh](scripts-Jenkins/Jenkins.block-117.sh).
+
 ```bash
 sudo docker compose up -d jenkins
 ```
 
+Script file: [Jenkins.block-118.sh](scripts-Jenkins/Jenkins.block-118.sh).
+
 ```bash
 sudo docker compose logs --tail=150 jenkins
 ```
+
+Script file: [Jenkins.block-119.sh](scripts-Jenkins/Jenkins.block-119.sh).
 
 ```bash
 sudo docker compose exec jenkins java -jar /usr/share/jenkins/jenkins.war --version
@@ -1448,17 +1688,25 @@ The agent version is updated separately:
 3. If necessary, change the local image tag in Compose;
 4. reassemble:
 
+Script file: [Jenkins.block-120.sh](scripts-Jenkins/Jenkins.block-120.sh).
+
 ```bash
 cd /srv/jenkins
 ```
+
+Script file: [Jenkins.block-121.sh](scripts-Jenkins/Jenkins.block-121.sh).
 
 ```bash
 sudo docker compose --profile agent build --pull --no-cache jenkins-agent
 ```
 
+Script file: [Jenkins.block-122.sh](scripts-Jenkins/Jenkins.block-122.sh).
+
 ```bash
 sudo docker compose --profile agent up -d --force-recreate jenkins-agent
 ```
+
+Script file: [Jenkins.block-123.sh](scripts-Jenkins/Jenkins.block-123.sh).
 
 ```bash
 sudo docker compose --profile agent logs --tail=100 jenkins-agent
@@ -1569,11 +1817,15 @@ All commands below run on the Fedora server via SSH. will be deleted controller,
 
 Check the composition of the Compose-project:
 
+Script file: [Jenkins.block-124.sh](scripts-Jenkins/Jenkins.block-124.sh).
+
 ```bash
 sudo docker compose -f /srv/jenkins/compose.yaml --profile agent ps -a
 ```
 
 Stop and remove its containers and its own network `jenkins`:
+
+Script file: [Jenkins.block-125.sh](scripts-Jenkins/Jenkins.block-125.sh).
 
 ```bash
 sudo docker compose -f /srv/jenkins/compose.yaml --profile agent down
@@ -1587,19 +1839,27 @@ If the command ends with an error, first eliminate it; the directory with the Co
 
 Go to the Jenkins directory and check the path:
 
+Script file: [Jenkins.block-126.sh](scripts-Jenkins/Jenkins.block-126.sh).
+
 ```bash
 cd /srv
 ```
 
+Script file: [Jenkins.block-127.sh](scripts-Jenkins/Jenkins.block-127.sh).
+
 ```bash
 sudo realpath /srv/jenkins
 ```
+
+Script file: [Jenkins.block-128.sh](scripts-Jenkins/Jenkins.block-128.sh).
 
 ```bash
 sudo du -sh /srv/jenkins
 ```
 
 The expected path is exactly `/srv/jenkins`. If another path is shown, stop and find out why. Then delete the entire catalogue:
+
+Script file: [Jenkins.block-129.sh](scripts-Jenkins/Jenkins.block-129.sh).
 
 ```bash
 sudo rm -rf --one-file-system -- /srv/jenkins
@@ -1611,11 +1871,15 @@ This is the ultimate deletion of Jenkins' data `infrastructure`, Docker Engine a
 
 For versions from this instruction:
 
+Script file: [Jenkins.block-130.sh](scripts-Jenkins/Jenkins.block-130.sh).
+
 ```bash
 sudo docker image rm local/jenkins-agent:3384-jdk21-docker jenkins/jenkins:2.568.1-jdk21
 ```
 
 If the basic agent image is stored separately, it can also be deleted:
+
+Script file: [Jenkins.block-131.sh](scripts-Jenkins/Jenkins.block-131.sh).
 
 ```bash
 sudo docker image rm jenkins/inbound-agent:3384.v60d89463d9e0-1-jdk21
@@ -1627,9 +1891,13 @@ sudo docker image rm jenkins/inbound-agent:3384.v60d89463d9e0-1-jdk21
 
 If section 9 opens `8080/tcp` and that port is no longer needed by another service, remove the rule from the same zone `FedoraWorkstation`; another zone may have been used for installation:
 
+Script file: [Jenkins.block-132.sh](scripts-Jenkins/Jenkins.block-132.sh).
+
 ```bash
 sudo firewall-cmd --zone=FedoraWorkstation --remove-port=8080/tcp
 ```
+
+Script file: [Jenkins.block-133.sh](scripts-Jenkins/Jenkins.block-133.sh).
 
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --remove-port=8080/tcp
@@ -1639,17 +1907,25 @@ If Jenkins webhooks, reverse proxy, backup jobs or external tokens specifically 
 
 ### 22.5. Check the result
 
+Script file: [Jenkins.block-134.sh](scripts-Jenkins/Jenkins.block-134.sh).
+
 ```bash
 sudo docker ps -a --filter name=jenkins --format 'table {{.Names}}\t{{.Status}}'
 ```
+
+Script file: [Jenkins.block-135.sh](scripts-Jenkins/Jenkins.block-135.sh).
 
 ```bash
 sudo test ! -e /srv/jenkins && echo jenkins-data-removed
 ```
 
+Script file: [Jenkins.block-136.sh](scripts-Jenkins/Jenkins.block-136.sh).
+
 ```bash
 sudo docker network inspect infrastructure --format '{{.Name}}'
 ```
+
+Script file: [Jenkins.block-137.sh](scripts-Jenkins/Jenkins.block-137.sh).
 
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'

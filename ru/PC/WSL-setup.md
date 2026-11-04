@@ -1,5 +1,7 @@
 # WSL для агентов и разработки
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-WSL-setup` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 Обновлено: 29 октября 2026 года. Это целевая инструкция. Результаты реального перехода, оставшиеся шаги и разбор ошибок вынесены в [первый запуск homeLab](launcher/first-run.md). Успешная проверка helper не подтверждает работу IDE, CLI, Plane или Testcontainers целиком.
 
 Основная схема: проекты клонируются из локального GitLab в Linux-файловую систему WSL 2; Git, JDK, сборки и IDE работают от engineer, агенты — от отдельного пользователя agent прямо в выбранных рабочих проектах /builds/workspace. IntelliJ IDEA запускается в Windows и открывает WSL-проект. Дистрибутив больше не завершается при выходе из агента.
@@ -31,6 +33,8 @@ Windows: IDEA, браузер, доверенный интерактивный l
 
 В Windows PowerShell:
 
+Файл скрипта: [WSL-setup.block-001.ps1](scripts-WSL-setup/WSL-setup.block-001.ps1).
+
 ```powershell
 wsl --version
 wsl --list --verbose
@@ -39,12 +43,16 @@ wsl -d homeLab -u engineer -- id
 
 Выбрать именно новосозданную WSL, версия должна быть `2`. Если дистрибутив уже существует, установку пропустить. Для установки нового сначала проверить доступные дистрибутивы и параметры установленной WSL:
 
+Файл скрипта: [WSL-setup.block-002.ps1](scripts-WSL-setup/WSL-setup.block-002.ps1).
+
 ```powershell
 wsl --list --online
 wsl --help
 ```
 
 Пример при наличии Ubuntu-24.04 и поддержки `--name` / `--location`:
+
+Файл скрипта: [WSL-setup.block-003.ps1](scripts-WSL-setup/WSL-setup.block-003.ps1).
 
 ```powershell
 wsl --install -d Ubuntu-24.04 --name homeLab --location 'E:\WSL\homeLab'
@@ -56,11 +64,15 @@ wsl --install -d Ubuntu-24.04 --name homeLab --location 'E:\WSL\homeLab'
 
 В Windows PowerShell:
 
+Файл скрипта: [WSL-setup.block-004.ps1](scripts-WSL-setup/WSL-setup.block-004.ps1).
+
 ```powershell
 wsl -d homeLab -u root
 ```
 
 В root-shell Linux:
+
+Файл скрипта: [WSL-setup.block-005.sh](scripts-WSL-setup/WSL-setup.block-005.sh).
 
 ```bash
 whoami
@@ -73,11 +85,15 @@ JDK 21 — пример для соответствующих проектов. 
 
 Если `engineer` состоит в группе sudo, удалить его из неё:
 
+Файл скрипта: [WSL-setup.block-006.sh](scripts-WSL-setup/WSL-setup.block-006.sh).
+
 ```bash
 gpasswd --delete engineer sudo
 ```
 
 Для входа через Windows WSL пароль не требуется. Если не планируется парольная Linux-аутентификация, можно сохранить прежнее ограничение:
+
+Файл скрипта: [WSL-setup.block-007.sh](scripts-WSL-setup/WSL-setup.block-007.sh).
 
 ```bash
 passwd --lock engineer
@@ -86,6 +102,8 @@ exit
 ```
 
 Создать отдельного пользователя, предварительно убедившись, что имя `agent` не занято другой учётной записью. Из root-shell:
+
+Файл скрипта: [WSL-setup.block-008.sh](scripts-WSL-setup/WSL-setup.block-008.sh).
 
 ```bash
 adduser --disabled-password --gecos "" agent
@@ -135,6 +153,8 @@ localhostForwarding=true
 
 Применять изменения только после сохранения файлов, остановки сборок и завершения активной работы агентов/IDE. Для перезапуска одного дистрибутива:
 
+Файл скрипта: [WSL-setup.block-009.ps1](scripts-WSL-setup/WSL-setup.block-009.ps1).
+
 ```powershell
 wsl --terminate homeLab
 ```
@@ -147,11 +167,15 @@ wsl --terminate homeLab
 
 В PowerShell:
 
+Файл скрипта: [WSL-setup.block-010.ps1](scripts-WSL-setup/WSL-setup.block-010.ps1).
+
 ```powershell
 wsl -d homeLab -u engineer
 ```
 
 В Linux:
+
+Файл скрипта: [WSL-setup.block-011.sh](scripts-WSL-setup/WSL-setup.block-011.sh).
 
 ```bash
 test -d /builds/workspace
@@ -161,6 +185,8 @@ cd /builds/workspace
 Проверить из WSL DNS и доступ к фактическому адресу GitLab. Успешный доступ из Windows не доказывает доступ из Linux. Для HTTPS с внутренним CA установить доверенный CA в Linux; не отключать `sslVerify`. Для SSH создать отдельный ключ для этой среды, добавить публичный ключ в GitLab и проверить fingerprint сервера по доверенному источнику. Не переносить все Windows-ключи в WSL.
 
 Копировать Clone URL из GitLab. Например, заменив пример на реальный адрес:
+
+Файл скрипта: [WSL-setup.block-012.sh](scripts-WSL-setup/WSL-setup.block-012.sh).
 
 ```bash
 git clone git@gitlab.example:group/project.git
@@ -205,6 +231,8 @@ Docker Desktop integration действует на весь дистрибути
 Не устанавливать второй Docker Engine через apt в ответ на отсутствие команды `docker`.
 
 От `engineer`:
+
+Файл скрипта: [WSL-setup.block-013.sh](scripts-WSL-setup/WSL-setup.block-013.sh).
 
 ```bash
 docker version
@@ -304,6 +332,8 @@ GitLab хранит только отправленные данные Git. Со
 
 После сохранения работы и закрытия IDE/агентов, в PowerShell:
 
+Файл скрипта: [WSL-setup.block-014.ps1](scripts-WSL-setup/WSL-setup.block-014.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\backups' -Force
 $backupPath = 'E:\WSL\backups\homeLab-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.tar'
@@ -314,6 +344,8 @@ wsl --export homeLab $backupPath
 Проверить exit code и наличие файла. Перенести копию на независимый носитель/backup-хранилище: тот же диск E: не защищает от отказа диска. Не копировать работающий VHDX вручную.
 
 Проверить восстановление под НЕЗАНЯТЫМ именем и в новом каталоге:
+
+Файл скрипта: [WSL-setup.block-015.ps1](scripts-WSL-setup/WSL-setup.block-015.ps1).
 
 ```powershell
 wsl --import homeLab-RestoreCheck 'E:\WSL\homeLab-RestoreCheck' $backupPath --version 2

@@ -1,5 +1,7 @@
 # Monthly Report Metrics
 
+> PowerShell/Bash blocks below are also saved in the `scripts-README` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 The goal is to capture a minimal data set from which graphs, reports, and automatic checks of local infrastructure can be built later.
 
 ## Automatically every day
@@ -8,9 +10,13 @@ The goal is to capture a minimal data set from which graphs, reports, and automa
 
 commands:
 
+Script file: [README.block-001.sh](scripts-README/README.block-001.sh).
+
 ```bash
 smartctl -a /dev/nvme0
 ```
+
+Script file: [README.block-002.sh](scripts-README/README.block-002.sh).
 
 ```bash
 nvme smart-log /dev/nvme0
@@ -28,9 +34,13 @@ For graphs:
 
 commands:
 
+Script file: [README.block-003.sh](scripts-README/README.block-003.sh).
+
 ```bash
 df -h
 ```
+
+Script file: [README.block-004.sh](scripts-README/README.block-004.sh).
 
 ```bash
 df -B1
@@ -45,17 +55,25 @@ For graphs:
 
 commands:
 
+Script file: [README.block-005.sh](scripts-README/README.block-005.sh).
+
 ```bash
 docker system df
 ```
+
+Script file: [README.block-006.sh](scripts-README/README.block-006.sh).
 
 ```bash
 docker images
 ```
 
+Script file: [README.block-007.sh](scripts-README/README.block-007.sh).
+
 ```bash
 docker ps -a
 ```
+
+Script file: [README.block-008.sh](scripts-README/README.block-008.sh).
 
 ```bash
 docker volume ls
@@ -70,13 +88,19 @@ For graphs:
 
 For subsequent machine analysis, it is also useful to save JSONL-friendly raw output:
 
+Script file: [README.block-009.sh](scripts-README/README.block-009.sh).
+
 ```bash
 docker images --format '{{json .}}'
 ```
 
+Script file: [README.block-010.sh](scripts-README/README.block-010.sh).
+
 ```bash
 docker ps -a --format '{{json .}}'
 ```
+
+Script file: [README.block-011.sh](scripts-README/README.block-011.sh).
 
 ```bash
 docker volume ls --format '{{json .}}'
@@ -118,6 +142,8 @@ Later, you can add base sizes via SQL when PostgreSQL is raised.
 
 command:
 
+Script file: [README.block-012.sh](scripts-README/README.block-012.sh).
+
 ```bash
 systemctl --failed
 ```
@@ -130,6 +156,8 @@ For registration:
 ### 7. Journal disk usage
 
 command:
+
+Script file: [README.block-013.sh](scripts-README/README.block-013.sh).
 
 ```bash
 journalctl --disk-usage
@@ -146,9 +174,13 @@ MaxRetentionSec=75days
 
 commands:
 
+Script file: [README.block-014.sh](scripts-README/README.block-014.sh).
+
 ```bash
 uptime
 ```
+
+Script file: [README.block-015.sh](scripts-README/README.block-015.sh).
 
 ```bash
 free -h
@@ -165,6 +197,8 @@ For the big picture:
 ### 1. Warning/error journal slice
 
 command:
+
+Script file: [README.block-016.sh](scripts-README/README.block-016.sh).
 
 ```bash
 journalctl -p warning..alert --since "30 days ago"
@@ -224,6 +258,8 @@ Important: first report, then manual decision to clean or not.
 ### 6. Security/update snapshot
 
 command:
+
+Script file: [README.block-017.sh](scripts-README/README.block-017.sh).
 
 ```bash
 dnf check-update

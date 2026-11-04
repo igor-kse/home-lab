@@ -1,5 +1,7 @@
 # Plane MCP Connects Codex and Claude from WSL to Self-hosted Plane
 
+> PowerShell/Bash blocks below are also saved in the `scripts-Plane-MCP` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 ## 1. Purpose and framework
 
 Connect the official Plane MCP Server to Codex CLI and Claude Code, which run inside an isolated WSL distribution `AgentLab` manually [WSL-setup.md](../../../PC/WSL-setup.md).
@@ -94,6 +96,8 @@ Do not use display name instead of slug.
 
 In Windows PowerShell, log in as a regular user:
 
+Script file: [Plane-MCP.block-001.ps1](scripts-Plane-MCP/Plane-MCP.block-001.ps1).
+
 ```powershell
 wsl -d AgentLab -u engineer
 ```
@@ -101,6 +105,8 @@ wsl -d AgentLab -u engineer
 All of the following instructions are executed inside the WSL prior to a specification.
 
 Verify the user:
+
+Script file: [Plane-MCP.block-002.sh](scripts-Plane-MCP/Plane-MCP.block-002.sh).
 
 ```bash
 whoami
@@ -110,6 +116,8 @@ Expected `engineer`. Do not install `uv` from `root`: Binary, Cache, and Managed
 
 Check HTTP access to Plane:
 
+Script file: [Plane-MCP.block-003.sh](scripts-Plane-MCP/Plane-MCP.block-003.sh).
+
 ```bash
 curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
 ```
@@ -118,9 +126,13 @@ The answer could be HTML or redirect `Connection refused`.
 
 Set the parameters for the current shell:
 
+Script file: [Plane-MCP.block-004.sh](scripts-Plane-MCP/Plane-MCP.block-004.sh).
+
 ```bash
 export PLANE_BASE_URL='http://192.168.100.220:3001'
 ```
+
+Script file: [Plane-MCP.block-005.sh](scripts-Plane-MCP/Plane-MCP.block-005.sh).
 
 ```bash
 export PLANE_WORKSPACE_SLUG='REPLACE_WITH_WORKSPACE_SLUG'
@@ -128,11 +140,15 @@ export PLANE_WORKSPACE_SLUG='REPLACE_WITH_WORKSPACE_SLUG'
 
 Enter token without displaying and without writing the value in history:
 
+Script file: [Plane-MCP.block-006.sh](scripts-Plane-MCP/Plane-MCP.block-006.sh).
+
 ```bash
 read -rsp 'Plane Personal Access Token: ' PLANE_API_KEY; echo; export PLANE_API_KEY
 ```
 
 Check the Plane REST API:
+
+Script file: [Plane-MCP.block-007.sh](scripts-Plane-MCP/Plane-MCP.block-007.sh).
 
 ```bash
 curl --fail-with-body --header "x-api-key: $PLANE_API_KEY" "$PLANE_BASE_URL/api/v1/users/me/"
@@ -146,11 +162,15 @@ The current user's JSON is expected and the HTTP 200 is expected. At 401 or 403,
 
 Download the official Linux installer:
 
+Script file: [Plane-MCP.block-008.sh](scripts-Plane-MCP/Plane-MCP.block-008.sh).
+
 ```bash
 curl -fLsS https://astral.sh/uv/install.sh -o /tmp/install-uv.sh
 ```
 
 View it:
+
+Script file: [Plane-MCP.block-009.sh](scripts-Plane-MCP/Plane-MCP.block-009.sh).
 
 ```bash
 less /tmp/install-uv.sh
@@ -158,11 +178,15 @@ less /tmp/install-uv.sh
 
 Run from the user `engineer`:
 
+Script file: [Plane-MCP.block-010.sh](scripts-Plane-MCP/Plane-MCP.block-010.sh).
+
 ```bash
 sh /tmp/install-uv.sh
 ```
 
 Delete the temporary file:
+
+Script file: [Plane-MCP.block-011.sh](scripts-Plane-MCP/Plane-MCP.block-011.sh).
 
 ```bash
 rm /tmp/install-uv.sh
@@ -170,21 +194,29 @@ rm /tmp/install-uv.sh
 
 Update `PATH` current shell:
 
+Script file: [Plane-MCP.block-012.sh](scripts-Plane-MCP/Plane-MCP.block-012.sh).
+
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Check:
 
+Script file: [Plane-MCP.block-013.sh](scripts-Plane-MCP/Plane-MCP.block-013.sh).
+
 ```bash
 uv --version
 ```
+
+Script file: [Plane-MCP.block-014.sh](scripts-Plane-MCP/Plane-MCP.block-014.sh).
 
 ```bash
 uvx --version
 ```
 
 If after a new entrance `uv` is not located, perform:
+
+Script file: [Plane-MCP.block-015.sh](scripts-Plane-MCP/Plane-MCP.block-015.sh).
 
 ```bash
 /home/engineer/.local/bin/uv python update-shell
@@ -198,19 +230,27 @@ Three variables from Section 5 must remain in the same shell.
 
 Check them out without token output:
 
+Script file: [Plane-MCP.block-016.sh](scripts-Plane-MCP/Plane-MCP.block-016.sh).
+
 ```bash
 if [ -n "$PLANE_API_KEY" ]; then echo 'PLANE_API_KEY is set'; else echo 'PLANE_API_KEY is missing'; fi
 ```
 
+Script file: [Plane-MCP.block-017.sh](scripts-Plane-MCP/Plane-MCP.block-017.sh).
+
 ```bash
 printf '%s\n' "$PLANE_BASE_URL"
 ```
+
+Script file: [Plane-MCP.block-018.sh](scripts-Plane-MCP/Plane-MCP.block-018.sh).
 
 ```bash
 printf '%s\n' "$PLANE_WORKSPACE_SLUG"
 ```
 
 Run the recorded version:
+
+Script file: [Plane-MCP.block-019.sh](scripts-Plane-MCP/Plane-MCP.block-019.sh).
 
 ```bash
 uvx plane-mcp-server==0.3.3 stdio
@@ -226,9 +266,13 @@ Token and base URLs are stored once. Workspace slug launcher requires each Plane
 
 Create a catalogue:
 
+Script file: [Plane-MCP.block-020.sh](scripts-Plane-MCP/Plane-MCP.block-020.sh).
+
 ```bash
 mkdir -p "$HOME/.config/agent-mcp/plane"
 ```
+
+Script file: [Plane-MCP.block-021.sh](scripts-Plane-MCP/Plane-MCP.block-021.sh).
 
 ```bash
 chmod 700 "$HOME/.config/agent-mcp" "$HOME/.config/agent-mcp/plane"
@@ -236,9 +280,13 @@ chmod 700 "$HOME/.config/agent-mcp" "$HOME/.config/agent-mcp/plane"
 
 If `WSL-setup.md` carried out before the appearance `-Mcp`, Create an empty config for Claude:
 
+Script file: [Plane-MCP.block-022.sh](scripts-Plane-MCP/Plane-MCP.block-022.sh).
+
 ```bash
 printf '%s\n' '{"mcpServers":{}}' > "$HOME/.config/agent-mcp/empty.json"
 ```
+
+Script file: [Plane-MCP.block-023.sh](scripts-Plane-MCP/Plane-MCP.block-023.sh).
 
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/empty.json"
@@ -246,16 +294,22 @@ chmod 600 "$HOME/.config/agent-mcp/empty.json"
 
 ### 8.1. Token and URL
 
+Script file: [Plane-MCP.block-024.sh](scripts-Plane-MCP/Plane-MCP.block-024.sh).
+
 ```bash
 nano "$HOME/.config/agent-mcp/plane/env"
 ```
 
 Write it down `PLANE_WORKSPACE_SLUG`:
 
+Script file: [Plane-MCP.block-025.sh](scripts-Plane-MCP/Plane-MCP.block-025.sh).
+
 ```bash
 PLANE_API_KEY='REPLACE_WITH_PLANE_PERSONAL_ACCESS_TOKEN'
 PLANE_BASE_URL='http://192.168.100.220:3001'
 ```
+
+Script file: [Plane-MCP.block-026.sh](scripts-Plane-MCP/Plane-MCP.block-026.sh).
 
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/plane/env"
@@ -263,11 +317,15 @@ chmod 600 "$HOME/.config/agent-mcp/plane/env"
 
 ### 8.2. MCP runner
 
+Script file: [Plane-MCP.block-027.sh](scripts-Plane-MCP/Plane-MCP.block-027.sh).
+
 ```bash
 nano "$HOME/.config/agent-mcp/plane/run"
 ```
 
 Write down:
+
+Script file: [Plane-MCP.block-028.sh](scripts-Plane-MCP/Plane-MCP.block-028.sh).
 
 ```bash
 #!/usr/bin/env bash
@@ -287,9 +345,13 @@ exec /home/engineer/.local/bin/uvx plane-mcp-server==0.3.3 stdio
 
 Runner saves slug sessions, then downloads closed tokens and URLs `-PlaneSlug` It remains a priority even if slug accidentally appears in the env file.
 
+Script file: [Plane-MCP.block-029.sh](scripts-Plane-MCP/Plane-MCP.block-029.sh).
+
 ```bash
 chmod 700 "$HOME/.config/agent-mcp/plane/run"
 ```
+
+Script file: [Plane-MCP.block-030.sh](scripts-Plane-MCP/Plane-MCP.block-030.sh).
 
 ```bash
 stat -c '%a %U:%G %n' "$HOME/.config/agent-mcp/plane/env" "$HOME/.config/agent-mcp/plane/run"
@@ -301,9 +363,13 @@ For env mode expected `600`, for runner— `700`.
 
 ### 9.1. Codex
 
+Script file: [Plane-MCP.block-031.sh](scripts-Plane-MCP/Plane-MCP.block-031.sh).
+
 ```bash
 mkdir -p "$HOME/.codex"
 ```
+
+Script file: [Plane-MCP.block-032.sh](scripts-Plane-MCP/Plane-MCP.block-032.sh).
 
 ```bash
 nano "$HOME/.codex/config.toml"
@@ -320,6 +386,8 @@ env_vars = ["PLANE_WORKSPACE_SLUG"]
 
 `env_vars` Token and URL are not available in config and environment Codex.
 
+Script file: [Plane-MCP.block-033.sh](scripts-Plane-MCP/Plane-MCP.block-033.sh).
+
 ```bash
 codex mcp list
 ```
@@ -327,6 +395,8 @@ codex mcp list
 Do not edit the Windows file `%USERPROFILE%\.codex\config.toml`.
 
 ### 9.2. Claude
+
+Script file: [Plane-MCP.block-034.sh](scripts-Plane-MCP/Plane-MCP.block-034.sh).
 
 ```bash
 nano "$HOME/.config/agent-mcp/plane/claude.json"
@@ -343,6 +413,8 @@ nano "$HOME/.config/agent-mcp/plane/claude.json"
 }
 ```
 
+Script file: [Plane-MCP.block-035.sh](scripts-Plane-MCP/Plane-MCP.block-035.sh).
+
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/plane/claude.json"
 ```
@@ -351,25 +423,35 @@ Launcher uses the launcher `--mcp-config` together `--strict-mcp-config`. Claude
 
 ### 9.3. Launch
 
+Script file: [Plane-MCP.block-036.sh](scripts-Plane-MCP/Plane-MCP.block-036.sh).
+
 ```bash
 exit
 ```
 
 Examples from Windows PowerShell:
 
+Script file: [Plane-MCP.block-037.ps1](scripts-Plane-MCP/Plane-MCP.block-037.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
 ```
 
+Script file: [Plane-MCP.block-038.ps1](scripts-Plane-MCP/Plane-MCP.block-038.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug work
 ```
+
+Script file: [Plane-MCP.block-039.ps1](scripts-Plane-MCP/Plane-MCP.block-039.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug personal
 ```
 
 No `-Mcp` Plane won't start:
+
+Script file: [Plane-MCP.block-040.ps1](scripts-Plane-MCP/Plane-MCP.block-040.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex
@@ -380,6 +462,8 @@ Launcher rejects `-Mcp plane` slug-free `-PlaneSlug` without `-Mcp plane`. Slug 
 ## 10. Verification
 
 Run with the first slug:
+
+Script file: [Plane-MCP.block-041.ps1](scripts-Plane-MCP/Plane-MCP.block-041.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
@@ -394,6 +478,8 @@ Show me open work items And don't change anything.
 ```
 
 After reading-only and writing test, close the session and repeat with another slug:
+
+Script file: [Plane-MCP.block-042.ps1](scripts-Plane-MCP/Plane-MCP.block-042.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug work
@@ -418,6 +504,8 @@ Plane token should not give access to GitLab. Description and comments of tasks 
 
 The package version is in the `/home/engineer/.config/agent-mcp/plane/run`. After viewing the changelog, replace it:
 
+Script file: [Plane-MCP.block-043.sh](scripts-Plane-MCP/Plane-MCP.block-043.sh).
+
 ```bash
 exec /home/engineer/.local/bin/uvx plane-mcp-server==NEW_VERSION stdio
 ```
@@ -425,6 +513,8 @@ exec /home/engineer/.local/bin/uvx plane-mcp-server==NEW_VERSION stdio
 Repeat the tests with each slug used.
 
 To revoke token, delete the PAT in Plane UI and the env file:
+
+Script file: [Plane-MCP.block-044.sh](scripts-Plane-MCP/Plane-MCP.block-044.sh).
 
 ```bash
 rm -f "$HOME/.config/agent-mcp/plane/env"
@@ -436,6 +526,8 @@ rm -f "$HOME/.config/agent-mcp/plane/env"
 
 Correct shape:
 
+Script file: [Plane-MCP.block-045.ps1](scripts-Plane-MCP/Plane-MCP.block-045.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug actual-workspace-slug
 ```
@@ -444,9 +536,13 @@ Check slug by URL Plane; display name is not appropriate.
 
 ### 13.2. Env or runner is missing
 
+Script file: [Plane-MCP.block-046.sh](scripts-Plane-MCP/Plane-MCP.block-046.sh).
+
 ```bash
 stat -c '%a %U:%G %n' "$HOME/.config/agent-mcp/plane/env" "$HOME/.config/agent-mcp/plane/run"
 ```
+
+Script file: [Plane-MCP.block-047.sh](scripts-Plane-MCP/Plane-MCP.block-047.sh).
 
 ```bash
 test -x "$HOME/.config/agent-mcp/plane/run" && echo 'runner executable'
@@ -456,6 +552,8 @@ Don't add secrets to `~/.profile`.
 
 ### 13.3. Plane is unavailable
 
+Script file: [Plane-MCP.block-048.sh](scripts-Plane-MCP/Plane-MCP.block-048.sh).
+
 ```bash
 curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
 ```
@@ -464,25 +562,37 @@ Check out WSL NAT, Hyper-V Firewall and Firewall Fedora.
 
 ### 13.4. API returns 401 or 403
 
+Script file: [Plane-MCP.block-049.sh](scripts-Plane-MCP/Plane-MCP.block-049.sh).
+
 ```bash
 set -a
 ```
+
+Script file: [Plane-MCP.block-050.sh](scripts-Plane-MCP/Plane-MCP.block-050.sh).
 
 ```bash
 . "$HOME/.config/agent-mcp/plane/env"
 ```
 
+Script file: [Plane-MCP.block-051.sh](scripts-Plane-MCP/Plane-MCP.block-051.sh).
+
 ```bash
 export PLANE_WORKSPACE_SLUG='actual-workspace-slug'
 ```
+
+Script file: [Plane-MCP.block-052.sh](scripts-Plane-MCP/Plane-MCP.block-052.sh).
 
 ```bash
 set +a
 ```
 
+Script file: [Plane-MCP.block-053.sh](scripts-Plane-MCP/Plane-MCP.block-053.sh).
+
 ```bash
 curl --fail-with-body --header "x-api-key: $PLANE_API_KEY" "$PLANE_BASE_URL/api/v1/users/me/"
 ```
+
+Script file: [Plane-MCP.block-054.sh](scripts-Plane-MCP/Plane-MCP.block-054.sh).
 
 ```bash
 unset PLANE_API_KEY PLANE_WORKSPACE_SLUG PLANE_BASE_URL
@@ -490,15 +600,21 @@ unset PLANE_API_KEY PLANE_WORKSPACE_SLUG PLANE_BASE_URL
 
 ### 13.5. Tools missing
 
+Script file: [Plane-MCP.block-055.sh](scripts-Plane-MCP/Plane-MCP.block-055.sh).
+
 ```bash
 codex mcp list
 ```
+
+Script file: [Plane-MCP.block-056.sh](scripts-Plane-MCP/Plane-MCP.block-056.sh).
 
 ```bash
 jq empty "$HOME/.config/agent-mcp/plane/claude.json"
 ```
 
 Runner manually requires slug:
+
+Script file: [Plane-MCP.block-057.sh](scripts-Plane-MCP/Plane-MCP.block-057.sh).
 
 ```bash
 PLANE_WORKSPACE_SLUG='actual-workspace-slug' "$HOME/.config/agent-mcp/plane/run"

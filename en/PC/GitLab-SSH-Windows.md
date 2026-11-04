@@ -1,8 +1,12 @@
 # GitLab SSH: Windows
 
+> PowerShell/Bash blocks below are also saved in the `scripts-GitLab-SSH-Windows` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 Run these commands in PowerShell as your Windows user. This guide uses **Windows OpenSSH Client**. Windows and WSL have separate home directories, SSH configurations, and agents; preferably create separate keys for each environment.
 
 ## 1. Check the client and create keys
+
+Script file: [GitLab-SSH-Windows.block-001.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-001.ps1).
 
 ```powershell
 $gitSsh = "$env:WINDIR\System32\OpenSSH\ssh.exe"
@@ -14,9 +18,13 @@ If the client is missing, install **OpenSSH Client** through Windows Optional fe
 
 If you already have keys, use their paths and skip generation. Do not confirm overwriting an existing key. Set a passphrase for new keys:
 
+Script file: [GitLab-SSH-Windows.block-002.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-002.ps1).
+
 ```powershell
 & "$env:WINDIR\System32\OpenSSH\ssh-keygen.exe" -t ed25519 -C "windows-home" -f "$env:USERPROFILE\.ssh\id_ed25519_gitlab_home"
 ```
+
+Script file: [GitLab-SSH-Windows.block-003.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-003.ps1).
 
 ```powershell
 & "$env:WINDIR\System32\OpenSSH\ssh-keygen.exe" -t ed25519 -C "windows-work" -f "$env:USERPROFILE\.ssh\id_ed25519_gitlab_work"
@@ -24,9 +32,13 @@ If you already have keys, use their paths and skip generation. Do not confirm ov
 
 Copy each public key and add it to the **corresponding GitLab account**: avatar → **Edit profile → Access → SSH keys → Add new key**; the path depends on the version. Usage: Authentication or Authentication & Signing.
 
+Script file: [GitLab-SSH-Windows.block-004.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-004.ps1).
+
 ```powershell
 Get-Content "$env:USERPROFILE\.ssh\id_ed25519_gitlab_home.pub" | Set-Clipboard
 ```
+
+Script file: [GitLab-SSH-Windows.block-005.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-005.ps1).
 
 ```powershell
 Get-Content "$env:USERPROFILE\.ssh\id_ed25519_gitlab_work.pub" | Set-Clipboard
@@ -37,6 +49,8 @@ Work one key at a time: copy it, add it, then copy the next key. Do not upload p
 ## 2. Configure key selection
 
 Open `%USERPROFILE%\.ssh\config`, a file **without a `.txt` extension**:
+
+Script file: [GitLab-SSH-Windows.block-006.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-006.ps1).
 
 ```powershell
 notepad "$env:USERPROFILE\.ssh\config"
@@ -68,15 +82,21 @@ Here, `~` is the Windows home directory. `IdentityFile` is the private key. Do n
 
 On the first connection, verify the server fingerprint with the administrator or a trusted GitLab page. Expect a greeting with the correct username:
 
+Script file: [GitLab-SSH-Windows.block-007.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-007.ps1).
+
 ```powershell
 & $gitSsh -T gitlab-home
 ```
+
+Script file: [GitLab-SSH-Windows.block-008.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-008.ps1).
 
 ```powershell
 & $gitSsh -T gitlab-work
 ```
 
 Git for Windows may use a different SSH client. Explicitly select the client you just tested **for this repository**:
+
+Script file: [GitLab-SSH-Windows.block-009.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-009.ps1).
 
 ```powershell
 $gitSshCommand = '"' + $gitSsh.Replace('\', '/') + '"'
@@ -86,6 +106,8 @@ git config --local core.sshCommand $gitSshCommand
 ```
 
 In an existing repository:
+
+Script file: [GitLab-SSH-Windows.block-010.ps1](scripts-GitLab-SSH-Windows/GitLab-SSH-Windows.block-010.ps1).
 
 ```powershell
 git config --local core.sshCommand $gitSshCommand

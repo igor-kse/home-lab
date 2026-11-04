@@ -1,5 +1,7 @@
 # postgres-main: главный PostgreSQL-сервер инфраструктуры
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-Postgres-main` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 ## 1. Назначение и итоговая схема
 
 Эта инструкция поднимает один PostgreSQL-сервер для инфраструктурных приложений на Fedora:
@@ -47,27 +49,39 @@ Docker network: infrastructure
 
 Проверить:
 
+Файл скрипта: [Postgres-main.block-001.sh](scripts-Postgres-main/Postgres-main.block-001.sh).
+
 ```bash
 sudo docker version
 ```
+
+Файл скрипта: [Postgres-main.block-002.sh](scripts-Postgres-main/Postgres-main.block-002.sh).
 
 ```bash
 sudo docker compose version
 ```
 
+Файл скрипта: [Postgres-main.block-003.sh](scripts-Postgres-main/Postgres-main.block-003.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
 
+Файл скрипта: [Postgres-main.block-004.sh](scripts-Postgres-main/Postgres-main.block-004.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Файл скрипта: [Postgres-main.block-005.sh](scripts-Postgres-main/Postgres-main.block-005.sh).
 
 ```bash
 df -h /srv
 ```
 
 Проверить, что внешний порт PostgreSQL не занят:
+
+Файл скрипта: [Postgres-main.block-006.sh](scripts-Postgres-main/Postgres-main.block-006.sh).
 
 ```bash
 sudo ss -lntp | grep ':15432\b' || true
@@ -76,6 +90,8 @@ sudo ss -lntp | grep ':15432\b' || true
 Ожидается пустой вывод. Если порт занят, остановиться и выяснить, какой процесс его использует; не выбирать другой порт случайным образом.
 
 Узнать локальный IPv4-адрес ноутбука:
+
+Файл скрипта: [Postgres-main.block-007.sh](scripts-Postgres-main/Postgres-main.block-007.sh).
 
 ```bash
 ip -br -4 addr
@@ -92,9 +108,13 @@ ip -br -4 addr
 
 Проверить, не существует ли уже контейнер или каталог с таким назначением:
 
+Файл скрипта: [Postgres-main.block-008.sh](scripts-Postgres-main/Postgres-main.block-008.sh).
+
 ```bash
 sudo docker ps -a --filter name=postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-009.sh](scripts-Postgres-main/Postgres-main.block-009.sh).
 
 ```bash
 sudo ls -la /srv/postgres-main 2>/dev/null || true
@@ -108,23 +128,33 @@ sudo ls -la /srv/postgres-main 2>/dev/null || true
 
 ### 3.1. Создать структуру
 
+Файл скрипта: [Postgres-main.block-010.sh](scripts-Postgres-main/Postgres-main.block-010.sh).
+
 ```bash
 sudo mkdir -p /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-main/secrets
 ```
 
 Официальный Debian-based образ `postgres:17` использует UID/GID `999:999`:
 
+Файл скрипта: [Postgres-main.block-011.sh](scripts-Postgres-main/Postgres-main.block-011.sh).
+
 ```bash
 sudo chown -R 999:999 /srv/postgres-main/data
 ```
+
+Файл скрипта: [Postgres-main.block-012.sh](scripts-Postgres-main/Postgres-main.block-012.sh).
 
 ```bash
 sudo chown root:root /srv/postgres-main /srv/postgres-main/backups /srv/postgres-main/secrets
 ```
 
+Файл скрипта: [Postgres-main.block-013.sh](scripts-Postgres-main/Postgres-main.block-013.sh).
+
 ```bash
 sudo chmod 755 /srv/postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-014.sh](scripts-Postgres-main/Postgres-main.block-014.sh).
 
 ```bash
 sudo chmod 750 /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-main/secrets
@@ -133,6 +163,8 @@ sudo chmod 750 /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-
 Режим `755` на `/srv/postgres-main` позволяет обычному администратору перейти в каталог и запускать оттуда команды через `sudo`. Содержимое `.env`, `compose.yaml`, `secrets`, `data` и `backups` защищается отдельными более строгими правами ниже. Для каталога нельзя использовать `600`: без бита `x` в него невозможно войти даже при наличии права чтения.
 
 Проверить:
+
+Файл скрипта: [Postgres-main.block-015.sh](scripts-Postgres-main/Postgres-main.block-015.sh).
 
 ```bash
 sudo stat -c '%a %u:%g %n' /srv/postgres-main /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-main/secrets
@@ -151,15 +183,21 @@ sudo stat -c '%a %u:%g %n' /srv/postgres-main /srv/postgres-main/data /srv/postg
 
 Создать secret сразу в защищённом файле:
 
+Файл скрипта: [Postgres-main.block-016.sh](scripts-Postgres-main/Postgres-main.block-016.sh).
+
 ```bash
 openssl rand -base64 48 | sudo tee /srv/postgres-main/secrets/postgres_admin_password >/dev/null
 ```
+
+Файл скрипта: [Postgres-main.block-017.sh](scripts-Postgres-main/Postgres-main.block-017.sh).
 
 ```bash
 sudo chmod 600 /srv/postgres-main/secrets/postgres_admin_password
 ```
 
 Проверить права, не выводя пароль:
+
+Файл скрипта: [Postgres-main.block-018.sh](scripts-Postgres-main/Postgres-main.block-018.sh).
 
 ```bash
 sudo stat -c '%a %U:%G %n' /srv/postgres-main/secrets/postgres_admin_password
@@ -177,6 +215,8 @@ sudo stat -c '%a %U:%G %n' /srv/postgres-main/secrets/postgres_admin_password
 
 ### 3.3. Создать локальные параметры
 
+Файл скрипта: [Postgres-main.block-019.sh](scripts-Postgres-main/Postgres-main.block-019.sh).
+
 ```bash
 sudoedit /srv/postgres-main/.env
 ```
@@ -192,9 +232,13 @@ POSTGRES_PORT=15432
 
 Ограничить чтение файла:
 
+Файл скрипта: [Postgres-main.block-020.sh](scripts-Postgres-main/Postgres-main.block-020.sh).
+
 ```bash
 sudo chmod 600 /srv/postgres-main/.env
 ```
+
+Файл скрипта: [Postgres-main.block-021.sh](scripts-Postgres-main/Postgres-main.block-021.sh).
 
 ```bash
 sudo stat -c '%a %U:%G %n' /srv/postgres-main/.env
@@ -208,11 +252,15 @@ sudo stat -c '%a %U:%G %n' /srv/postgres-main/.env
 
 Проверить наличие сети:
 
+Файл скрипта: [Postgres-main.block-022.sh](scripts-Postgres-main/Postgres-main.block-022.sh).
+
 ```bash
 sudo docker network inspect infrastructure >/dev/null 2>&1 && echo exists || echo missing
 ```
 
 Если показано `missing`, создать:
+
+Файл скрипта: [Postgres-main.block-023.sh](scripts-Postgres-main/Postgres-main.block-023.sh).
 
 ```bash
 sudo docker network create --driver bridge --internal infrastructure
@@ -220,11 +268,15 @@ sudo docker network create --driver bridge --internal infrastructure
 
 Проверить:
 
+Файл скрипта: [Postgres-main.block-024.sh](scripts-Postgres-main/Postgres-main.block-024.sh).
+
 ```bash
 sudo docker network inspect infrastructure
 ```
 
 Проверить признак изоляции:
+
+Файл скрипта: [Postgres-main.block-025.sh](scripts-Postgres-main/Postgres-main.block-025.sh).
 
 ```bash
 sudo docker network inspect infrastructure --format '{{.Internal}}'
@@ -241,6 +293,8 @@ sudo docker network inspect infrastructure --format '{{.Internal}}'
 ---
 
 ## 5. Создать Docker Compose-конфигурацию
+
+Файл скрипта: [Postgres-main.block-026.sh](scripts-Postgres-main/Postgres-main.block-026.sh).
 
 ```bash
 sudoedit /srv/postgres-main/compose.yaml
@@ -335,15 +389,21 @@ Fedora-хост:       /srv/postgres-main/secrets/postgres_admin_password
 
 Ограничить чтение Compose-файла:
 
+Файл скрипта: [Postgres-main.block-027.sh](scripts-Postgres-main/Postgres-main.block-027.sh).
+
 ```bash
 sudo chmod 600 /srv/postgres-main/compose.yaml
 ```
 
 Проверить конфигурацию:
 
+Файл скрипта: [Postgres-main.block-028.sh](scripts-Postgres-main/Postgres-main.block-028.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-029.sh](scripts-Postgres-main/Postgres-main.block-029.sh).
 
 ```bash
 sudo docker compose config --quiet
@@ -357,15 +417,21 @@ sudo docker compose config --quiet
 
 ### 6.1. Скачать образ
 
+Файл скрипта: [Postgres-main.block-030.sh](scripts-Postgres-main/Postgres-main.block-030.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-031.sh](scripts-Postgres-main/Postgres-main.block-031.sh).
 
 ```bash
 sudo docker compose pull
 ```
 
 ### 6.2. Запустить контейнер
+
+Файл скрипта: [Postgres-main.block-032.sh](scripts-Postgres-main/Postgres-main.block-032.sh).
 
 ```bash
 sudo docker compose up -d
@@ -374,6 +440,8 @@ sudo docker compose up -d
 Первая инициализация обычно занимает несколько секунд.
 
 ### 6.3. Проверить состояние
+
+Файл скрипта: [Postgres-main.block-033.sh](scripts-Postgres-main/Postgres-main.block-033.sh).
 
 ```bash
 sudo docker compose ps
@@ -387,6 +455,8 @@ postgres-main   Up ... (healthy)
 
 Посмотреть последние сообщения без режима постоянного ожидания:
 
+Файл скрипта: [Postgres-main.block-034.sh](scripts-Postgres-main/Postgres-main.block-034.sh).
+
 ```bash
 sudo docker compose logs --tail=100 postgres-main
 ```
@@ -395,9 +465,13 @@ sudo docker compose logs --tail=100 postgres-main
 
 ### 6.4. Проверить версию и готовность
 
+Файл скрипта: [Postgres-main.block-035.sh](scripts-Postgres-main/Postgres-main.block-035.sh).
+
 ```bash
 sudo docker compose exec postgres-main postgres --version
 ```
+
+Файл скрипта: [Postgres-main.block-036.sh](scripts-Postgres-main/Postgres-main.block-036.sh).
 
 ```bash
 sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
@@ -421,11 +495,15 @@ sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
 
 Проверить, что Docker применил к смонтированному secret SELinux-метку контейнера:
 
+Файл скрипта: [Postgres-main.block-037.sh](scripts-Postgres-main/Postgres-main.block-037.sh).
+
 ```bash
 sudo ls -lZ /srv/postgres-main/secrets/postgres_admin_password
 ```
 
 В контексте файла ожидается тип `container_file_t`, а не `var_t`. Содержимое файла при этой проверке не выводится.
+
+Файл скрипта: [Postgres-main.block-038.sh](scripts-Postgres-main/Postgres-main.block-038.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW data_checksums;"
@@ -433,11 +511,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW dat
 
 Ожидается `on`.
 
+Файл скрипта: [Postgres-main.block-039.sh](scripts-Postgres-main/Postgres-main.block-039.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW password_encryption;"
 ```
 
 Ожидается `scram-sha-256`.
+
+Файл скрипта: [Postgres-main.block-040.sh](scripts-Postgres-main/Postgres-main.block-040.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW listen_addresses;"
@@ -449,6 +531,8 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW lis
 
 Проверить подключённые сети:
 
+Файл скрипта: [Postgres-main.block-041.sh](scripts-Postgres-main/Postgres-main.block-041.sh).
+
 ```bash
 sudo docker inspect postgres-main --format '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}'
 ```
@@ -459,6 +543,8 @@ sudo docker inspect postgres-main --format '{{range $name, $_ := .NetworkSetting
 infrastructure
 postgres-main-lan
 ```
+
+Файл скрипта: [Postgres-main.block-042.sh](scripts-Postgres-main/Postgres-main.block-042.sh).
 
 ```bash
 sudo docker port postgres-main
@@ -472,6 +558,8 @@ sudo docker port postgres-main
 
 IP должен совпадать с `POSTGRES_HOST`. Публикации на `0.0.0.0` быть не должно.
 
+Файл скрипта: [Postgres-main.block-043.sh](scripts-Postgres-main/Postgres-main.block-043.sh).
+
 ```bash
 sudo ss -lntp | grep ':15432\b'
 ```
@@ -479,6 +567,8 @@ sudo ss -lntp | grep ':15432\b'
 Ожидается прослушивание `15432` только на значении `POSTGRES_HOST`. Внешний `5432` эта конфигурация не занимает.
 
 ### 7.3. Проверить подключение из Docker-сети
+
+Файл скрипта: [Postgres-main.block-044.sh](scripts-Postgres-main/Postgres-main.block-044.sh).
 
 ```bash
 sudo docker run --rm --network infrastructure postgres:17 pg_isready -h postgres-main -p 5432
@@ -490,6 +580,8 @@ sudo docker run --rm --network infrastructure postgres:17 pg_isready -h postgres
 
 На рабочем компьютере с Windows выполнить, заменив IP на значение `POSTGRES_HOST`:
 
+Файл скрипта: [Postgres-main.block-045.ps1](scripts-Postgres-main/Postgres-main.block-045.ps1).
+
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 15432
 ```
@@ -498,9 +590,13 @@ Test-NetConnection 192.168.100.220 -Port 15432
 
 Если подключение блокируется, на Fedora проверить активную зону:
 
+Файл скрипта: [Postgres-main.block-046.sh](scripts-Postgres-main/Postgres-main.block-046.sh).
+
 ```bash
 sudo firewall-cmd --get-active-zones
 ```
+
+Файл скрипта: [Postgres-main.block-047.sh](scripts-Postgres-main/Postgres-main.block-047.sh).
 
 ```bash
 sudo firewall-cmd --list-all
@@ -508,13 +604,19 @@ sudo firewall-cmd --list-all
 
 При необходимости разрешить `15432/tcp` только в активной зоне домашнего интерфейса. В примере зона называется `FedoraWorkstation`; использовать фактическое имя:
 
+Файл скрипта: [Postgres-main.block-048.sh](scripts-Postgres-main/Postgres-main.block-048.sh).
+
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=15432/tcp
 ```
 
+Файл скрипта: [Postgres-main.block-049.sh](scripts-Postgres-main/Postgres-main.block-049.sh).
+
 ```bash
 sudo firewall-cmd --reload
 ```
+
+Файл скрипта: [Postgres-main.block-050.sh](scripts-Postgres-main/Postgres-main.block-050.sh).
 
 ```bash
 sudo firewall-cmd --zone=FedoraWorkstation --list-ports
@@ -540,9 +642,13 @@ Password:         пароль из postgres_admin_password
 
 Для инфраструктурного сервера прикладным ролям это не требуется:
 
+Файл скрипта: [Postgres-main.block-051.sh](scripts-Postgres-main/Postgres-main.block-051.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;"
 ```
+
+Файл скрипта: [Postgres-main.block-052.sh](scripts-Postgres-main/Postgres-main.block-052.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;"
@@ -560,6 +666,8 @@ Forgejo не должен подключаться как `postgres`.
 
 Сначала сгенерировать отдельный пароль роли `forgejo` и сохранить его в менеджере паролей:
 
+Файл скрипта: [Postgres-main.block-053.sh](scripts-Postgres-main/Postgres-main.block-053.sh).
+
 ```bash
 openssl rand -base64 32
 ```
@@ -568,9 +676,13 @@ openssl rand -base64 32
 
 Открыть интерактивный `psql`:
 
+Файл скрипта: [Postgres-main.block-054.sh](scripts-Postgres-main/Postgres-main.block-054.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-055.sh](scripts-Postgres-main/Postgres-main.block-055.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -v ON_ERROR_STOP=1
@@ -633,11 +745,15 @@ GRANT USAGE, CREATE ON SCHEMA public TO forgejo;
 
 ### 8.1. Проверить роль и владельца базы
 
+Файл скрипта: [Postgres-main.block-056.sh](scripts-Postgres-main/Postgres-main.block-056.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\du forgejo'
 ```
 
 Роль не должна иметь `Superuser`, `Create role`, `Create DB` или `Replication`.
+
+Файл скрипта: [Postgres-main.block-057.sh](scripts-Postgres-main/Postgres-main.block-057.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\l+ forgejo'
@@ -648,6 +764,8 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\l+ forg
 ### 8.2. Проверить реальное подключение Forgejo-роли
 
 Запустить временный `psql`-клиент в той же закрытой сети:
+
+Файл скрипта: [Postgres-main.block-058.sh](scripts-Postgres-main/Postgres-main.block-058.sh).
 
 ```bash
 sudo docker run --rm -it --network infrastructure postgres:17 psql -h postgres-main -U forgejo -d forgejo -c 'SELECT current_user, current_database();'
@@ -743,11 +861,15 @@ postgresql://service_name:PASSWORD@postgres-main:5432/service_name
 
 ### 10.1. Сохранить глобальные объекты и роли
 
+Файл скрипта: [Postgres-main.block-059.sh](scripts-Postgres-main/Postgres-main.block-059.sh).
+
 ```bash
 sudo sh -c 'docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main pg_dumpall -U postgres --roles-only > /srv/postgres-main/backups/roles-$(date +%F-%H%M%S).sql'
 ```
 
 ### 10.2. Сохранить базу Forgejo в custom format
+
+Файл скрипта: [Postgres-main.block-060.sh](scripts-Postgres-main/Postgres-main.block-060.sh).
 
 ```bash
 sudo sh -c 'docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main pg_dump -U postgres --format=custom --create forgejo > /srv/postgres-main/backups/forgejo-$(date +%F-%H%M%S).dump'
@@ -755,17 +877,23 @@ sudo sh -c 'docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-m
 
 Закрыть чтение backup-файлов:
 
+Файл скрипта: [Postgres-main.block-061.sh](scripts-Postgres-main/Postgres-main.block-061.sh).
+
 ```bash
 sudo chmod 600 /srv/postgres-main/backups/*
 ```
 
 Проверить файлы:
 
+Файл скрипта: [Postgres-main.block-062.sh](scripts-Postgres-main/Postgres-main.block-062.sh).
+
 ```bash
 sudo ls -lh /srv/postgres-main/backups
 ```
 
 Проверить структуру последнего dump без восстановления:
+
+Файл скрипта: [Postgres-main.block-063.sh](scripts-Postgres-main/Postgres-main.block-063.sh).
 
 ```bash
 sudo sh -c 'latest=$(ls -1t /srv/postgres-main/backups/forgejo-*.dump | head -n1); docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main pg_restore --list < "$latest" | head -n 20'
@@ -791,11 +919,15 @@ sudo sh -c 'latest=$(ls -1t /srv/postgres-main/backups/forgejo-*.dump | head -n1
 
 Проверить, что оба условия автозапуска выполнены:
 
+Файл скрипта: [Postgres-main.block-064.sh](scripts-Postgres-main/Postgres-main.block-064.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
 
 Ожидается `enabled`.
+
+Файл скрипта: [Postgres-main.block-065.sh](scripts-Postgres-main/Postgres-main.block-065.sh).
 
 ```bash
 sudo docker inspect postgres-main --format '{{.HostConfig.RestartPolicy.Name}}'
@@ -807,9 +939,13 @@ sudo docker inspect postgres-main --format '{{.HostConfig.RestartPolicy.Name}}'
 
 Перед перезагрузкой:
 
+Файл скрипта: [Postgres-main.block-066.sh](scripts-Postgres-main/Postgres-main.block-066.sh).
+
 ```bash
 systemctl --failed
 ```
+
+Файл скрипта: [Postgres-main.block-067.sh](scripts-Postgres-main/Postgres-main.block-067.sh).
 
 ```bash
 cd /srv/postgres-main && sudo docker compose ps
@@ -817,27 +953,39 @@ cd /srv/postgres-main && sudo docker compose ps
 
 Перезагрузить сервер:
 
+Файл скрипта: [Postgres-main.block-068.sh](scripts-Postgres-main/Postgres-main.block-068.sh).
+
 ```bash
 sudo reboot
 ```
 
 После восстановления SSH-соединения:
 
+Файл скрипта: [Postgres-main.block-069.sh](scripts-Postgres-main/Postgres-main.block-069.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Файл скрипта: [Postgres-main.block-070.sh](scripts-Postgres-main/Postgres-main.block-070.sh).
 
 ```bash
 cd /srv/postgres-main && sudo docker compose ps
 ```
 
+Файл скрипта: [Postgres-main.block-071.sh](scripts-Postgres-main/Postgres-main.block-071.sh).
+
 ```bash
 sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
 ```
 
+Файл скрипта: [Postgres-main.block-072.sh](scripts-Postgres-main/Postgres-main.block-072.sh).
+
 ```bash
 sudo docker run --rm --network infrastructure postgres:17 pg_isready -h postgres-main -p 5432
 ```
+
+Файл скрипта: [Postgres-main.block-073.sh](scripts-Postgres-main/Postgres-main.block-073.sh).
 
 ```bash
 sudo docker port postgres-main
@@ -849,11 +997,15 @@ sudo docker port postgres-main
 
 ## 12. Повседневные диагностические команды
 
+Файл скрипта: [Postgres-main.block-074.sh](scripts-Postgres-main/Postgres-main.block-074.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
 
 Состояние:
+
+Файл скрипта: [Postgres-main.block-075.sh](scripts-Postgres-main/Postgres-main.block-075.sh).
 
 ```bash
 sudo docker compose ps
@@ -861,11 +1013,15 @@ sudo docker compose ps
 
 Последние журналы:
 
+Файл скрипта: [Postgres-main.block-076.sh](scripts-Postgres-main/Postgres-main.block-076.sh).
+
 ```bash
 sudo docker compose logs --tail=100 postgres-main
 ```
 
 Следить за журналом; выход — `Ctrl+C`:
+
+Файл скрипта: [Postgres-main.block-077.sh](scripts-Postgres-main/Postgres-main.block-077.sh).
 
 ```bash
 sudo docker compose logs -f postgres-main
@@ -873,11 +1029,15 @@ sudo docker compose logs -f postgres-main
 
 Проверить готовность:
 
+Файл скрипта: [Postgres-main.block-078.sh](scripts-Postgres-main/Postgres-main.block-078.sh).
+
 ```bash
 sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
 ```
 
 Открыть административный `psql`:
+
+Файл скрипта: [Postgres-main.block-079.sh](scripts-Postgres-main/Postgres-main.block-079.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres
@@ -885,11 +1045,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres
 
 Список баз:
 
+Файл скрипта: [Postgres-main.block-080.sh](scripts-Postgres-main/Postgres-main.block-080.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\l+'
 ```
 
 Список ролей:
+
+Файл скрипта: [Postgres-main.block-081.sh](scripts-Postgres-main/Postgres-main.block-081.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\du'
@@ -897,11 +1061,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\du'
 
 Активные подключения:
 
+Файл скрипта: [Postgres-main.block-082.sh](scripts-Postgres-main/Postgres-main.block-082.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SELECT datname, usename, application_name, client_addr, state FROM pg_stat_activity ORDER BY datname, usename;"
 ```
 
 Размеры баз:
+
+Файл скрипта: [Postgres-main.block-083.sh](scripts-Postgres-main/Postgres-main.block-083.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) AS size FROM pg_database ORDER BY pg_database_size(datname) DESC;"
@@ -909,11 +1077,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SELECT d
 
 Использование диска:
 
+Файл скрипта: [Postgres-main.block-084.sh](scripts-Postgres-main/Postgres-main.block-084.sh).
+
 ```bash
 sudo du -sh /srv/postgres-main/data /srv/postgres-main/backups
 ```
 
 Мягкий перезапуск:
+
+Файл скрипта: [Postgres-main.block-085.sh](scripts-Postgres-main/Postgres-main.block-085.sh).
 
 ```bash
 sudo docker compose restart postgres-main
@@ -927,25 +1099,37 @@ sudo docker compose restart postgres-main
 
 Перед обновлением создать свежий backup и проверить свободное место.
 
+Файл скрипта: [Postgres-main.block-086.sh](scripts-Postgres-main/Postgres-main.block-086.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-087.sh](scripts-Postgres-main/Postgres-main.block-087.sh).
 
 ```bash
 sudo docker compose pull postgres-main
 ```
 
+Файл скрипта: [Postgres-main.block-088.sh](scripts-Postgres-main/Postgres-main.block-088.sh).
+
 ```bash
 sudo docker compose up -d
 ```
+
+Файл скрипта: [Postgres-main.block-089.sh](scripts-Postgres-main/Postgres-main.block-089.sh).
 
 ```bash
 sudo docker compose ps
 ```
 
+Файл скрипта: [Postgres-main.block-090.sh](scripts-Postgres-main/Postgres-main.block-090.sh).
+
 ```bash
 sudo docker compose logs --tail=100 postgres-main
 ```
+
+Файл скрипта: [Postgres-main.block-091.sh](scripts-Postgres-main/Postgres-main.block-091.sh).
 
 ```bash
 sudo docker compose exec postgres-main postgres --version

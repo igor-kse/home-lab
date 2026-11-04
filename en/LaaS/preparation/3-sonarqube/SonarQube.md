@@ -1,5 +1,7 @@
 # SonarQube Community Build: Installation and Preparation for Jenkins
 
+> PowerShell/Bash blocks below are also saved in the `scripts-SonarQube` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 > The `sonar-report.sh` and `NotifyMe-Sonar-Skill.md` materials referenced in section 11 are not included in this repository. The invocation below is a historical example, not an available script in this directory.
 
 > Materials `sonar-report.sh` and `NotifyMe-Sonar-Skill.md`, mentioned in section 11, are not in this repository, and the command to run them below is a historical example, not a ready-made script from this folder.
@@ -132,17 +134,25 @@ Jenkins receives a separate technical user token through Jenkins Credentials.Adm
 
 ### 4.1. Check the server and resources
 
+Script file: [SonarQube.block-001.sh](scripts-SonarQube/SonarQube.block-001.sh).
+
 ```bash
 hostnamectl
 ```
+
+Script file: [SonarQube.block-002.sh](scripts-SonarQube/SonarQube.block-002.sh).
 
 ```bash
 timedatectl
 ```
 
+Script file: [SonarQube.block-003.sh](scripts-SonarQube/SonarQube.block-003.sh).
+
 ```bash
 free -h
 ```
+
+Script file: [SonarQube.block-004.sh](scripts-SonarQube/SonarQube.block-004.sh).
 
 ```bash
 df -h / /srv /var/lib/docker
@@ -152,13 +162,19 @@ Expected Fedora headless, time zone `Asia/Tbilisi`, Enough RAM and free space.
 
 ### 4.2. Check out Docker and Compose
 
+Script file: [SonarQube.block-005.sh](scripts-SonarQube/SonarQube.block-005.sh).
+
 ```bash
 sudo docker version
 ```
 
+Script file: [SonarQube.block-006.sh](scripts-SonarQube/SonarQube.block-006.sh).
+
 ```bash
 sudo docker compose version
 ```
+
+Script file: [SonarQube.block-007.sh](scripts-SonarQube/SonarQube.block-007.sh).
 
 ```bash
 sudo systemctl is-active docker
@@ -166,9 +182,13 @@ sudo systemctl is-active docker
 
 ### 4.3. Check port 9000
 
+Script file: [SonarQube.block-008.sh](scripts-SonarQube/SonarQube.block-008.sh).
+
 ```bash
 sudo ss -lntp | grep -E ':9000\b' || true
 ```
+
+Script file: [SonarQube.block-009.sh](scripts-SonarQube/SonarQube.block-009.sh).
 
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'
@@ -178,13 +198,19 @@ Conclusion about busy `9000/tcp` It shouldn't be.
 
 ### 4.4. Check the shared network and PostgreSQL
 
+Script file: [SonarQube.block-010.sh](scripts-SonarQube/SonarQube.block-010.sh).
+
 ```bash
 sudo docker network inspect infrastructure >/dev/null
 ```
 
+Script file: [SonarQube.block-011.sh](scripts-SonarQube/SonarQube.block-011.sh).
+
 ```bash
 sudo docker inspect -f '{{json .NetworkSettings.Networks}}' postgres-main
 ```
+
+Script file: [SonarQube.block-012.sh](scripts-SonarQube/SonarQube.block-012.sh).
 
 ```bash
 sudo docker exec postgres-main pg_isready -U postgres
@@ -202,6 +228,8 @@ SonarQube uses Elasticsearch. On Linux, it needs increased limits on virtual dis
 
 Create a separate sysctl file:
 
+Script file: [SonarQube.block-013.sh](scripts-SonarQube/SonarQube.block-013.sh).
+
 ```bash
 sudoedit /etc/sysctl.d/99-sonarqube.conf
 ```
@@ -215,15 +243,21 @@ fs.file-max=131072
 
 Apply:
 
+Script file: [SonarQube.block-014.sh](scripts-SonarQube/SonarQube.block-014.sh).
+
 ```bash
 sudo sysctl --system
 ```
 
 Check:
 
+Script file: [SonarQube.block-015.sh](scripts-SonarQube/SonarQube.block-015.sh).
+
 ```bash
 sysctl vm.max_map_count
 ```
+
+Script file: [SonarQube.block-016.sh](scripts-SonarQube/SonarQube.block-016.sh).
 
 ```bash
 sysctl fs.file-max
@@ -244,6 +278,8 @@ Limits `nofile=131072` and `nproc=8192` The container will be set directly to th
 
 ## 6. Create a service catalogue
 
+Script file: [SonarQube.block-017.sh](scripts-SonarQube/SonarQube.block-017.sh).
+
 ```bash
 sudo mkdir -p \
   /srv/sonarqube/data \
@@ -254,6 +290,8 @@ sudo mkdir -p \
 
 The official container is operated by an unprivileged user with UID/GID `1000:1000`. Give him the rights to the working catalogues:
 
+Script file: [SonarQube.block-018.sh](scripts-SonarQube/SonarQube.block-018.sh).
+
 ```bash
 sudo chown -R 1000:1000 \
   /srv/sonarqube/data \
@@ -263,19 +301,27 @@ sudo chown -R 1000:1000 \
 
 Catalogue with configuration and backups leave under root:
 
+Script file: [SonarQube.block-019.sh](scripts-SonarQube/SonarQube.block-019.sh).
+
 ```bash
 sudo chown root:root /srv/sonarqube /srv/sonarqube/backups
 ```
 
+Script file: [SonarQube.block-020.sh](scripts-SonarQube/SonarQube.block-020.sh).
+
 ```bash
 sudo chmod 755 /srv/sonarqube
 ```
+
+Script file: [SonarQube.block-021.sh](scripts-SonarQube/SonarQube.block-021.sh).
 
 ```bash
 sudo chmod 750 /srv/sonarqube/backups
 ```
 
 Check:
+
+Script file: [SonarQube.block-022.sh](scripts-SonarQube/SonarQube.block-022.sh).
 
 ```bash
 sudo ls -ld /srv/sonarqube /srv/sonarqube/{data,extensions,logs,backups}
@@ -287,6 +333,8 @@ sudo ls -ld /srv/sonarqube /srv/sonarqube/{data,extensions,logs,backups}
 
 First, create and save a separate long password in the password manager:
 
+Script file: [SonarQube.block-023.sh](scripts-SonarQube/SonarQube.block-023.sh).
+
 ```bash
 openssl rand -base64 36
 ```
@@ -294,6 +342,8 @@ openssl rand -base64 36
 Base64 does not contain any of this command `$`, It is therefore safe to use in Compose `.env`. Do not publish the resulting value in terminal logs, documentation and Git.
 
 Open `psql`:
+
+Script file: [SonarQube.block-024.sh](scripts-SonarQube/SonarQube.block-024.sh).
 
 ```bash
 sudo docker exec -it postgres-main psql -U postgres
@@ -369,6 +419,8 @@ Check:
 
 Check the login with a password without displaying the secret to the command line:
 
+Script file: [SonarQube.block-025.sh](scripts-SonarQube/SonarQube.block-025.sh).
+
 ```bash
 sudo docker exec -it postgres-main psql \
   -h 127.0.0.1 -U sonarqube -d sonarqube \
@@ -380,6 +432,8 @@ sudo docker exec -it postgres-main psql \
 The same password needs to be written in `/srv/sonarqube/.env` how `SONARQUBE_DB_PASSWORD`.
 
 If the password wasn't saved, you can't find it from PostgreSQL:
+
+Script file: [SonarQube.block-026.sh](scripts-SonarQube/SonarQube.block-026.sh).
 
 ```bash
 sudo docker exec -it postgres-main psql -U postgres
@@ -403,11 +457,15 @@ Expected `sonarqube | sonarqube`.
 
 Generate a separate JWT-secret to save user sessions after restarting:
 
+Script file: [SonarQube.block-027.sh](scripts-SonarQube/SonarQube.block-027.sh).
+
 ```bash
 openssl rand -base64 32
 ```
 
 Save it separately from the database password. Then open the file:
+
+Script file: [SonarQube.block-028.sh](scripts-SonarQube/SonarQube.block-028.sh).
 
 ```bash
 sudoedit /srv/sonarqube/.env
@@ -425,9 +483,13 @@ TZ=Asia/Tbilisi
 
 Grant rights:
 
+Script file: [SonarQube.block-029.sh](scripts-SonarQube/SonarQube.block-029.sh).
+
 ```bash
 sudo chown root:root /srv/sonarqube/.env
 ```
+
+Script file: [SonarQube.block-030.sh](scripts-SonarQube/SonarQube.block-030.sh).
 
 ```bash
 sudo chmod 600 /srv/sonarqube/.env
@@ -435,9 +497,13 @@ sudo chmod 600 /srv/sonarqube/.env
 
 Check only the names of variables without typing values:
 
+Script file: [SonarQube.block-031.sh](scripts-SonarQube/SonarQube.block-031.sh).
+
 ```bash
 sudo sed -E 's/=.*/=<hidden>/' /srv/sonarqube/.env
 ```
+
+Script file: [SonarQube.block-032.sh](scripts-SonarQube/SonarQube.block-032.sh).
 
 ```bash
 sudo stat -c '%U:%G %a %n' /srv/sonarqube/.env
@@ -448,6 +514,8 @@ Expected rights: `root:root 600`.
 ---
 
 ## 9. Create a Compose configuration
+
+Script file: [SonarQube.block-033.sh](scripts-SonarQube/SonarQube.block-033.sh).
 
 ```bash
 sudoedit /srv/sonarqube/compose.yaml
@@ -527,9 +595,13 @@ Why `/tmp` put out `tmpfs`: SonarQube 26.1+ Needs Read and Write Access `/tmp` F
 
 Rights to the Compose file:
 
+Script file: [SonarQube.block-034.sh](scripts-SonarQube/SonarQube.block-034.sh).
+
 ```bash
 sudo chown root:root /srv/sonarqube/compose.yaml
 ```
+
+Script file: [SonarQube.block-035.sh](scripts-SonarQube/SonarQube.block-035.sh).
 
 ```bash
 sudo chmod 600 /srv/sonarqube/compose.yaml
@@ -537,19 +609,27 @@ sudo chmod 600 /srv/sonarqube/compose.yaml
 
 Check the syntax and the final configuration. The second command will show the revealed secrets, so its output is not sent anywhere:
 
+Script file: [SonarQube.block-036.sh](scripts-SonarQube/SonarQube.block-036.sh).
+
 ```bash
 cd /srv/sonarqube
 ```
 
+Script file: [SonarQube.block-037.sh](scripts-SonarQube/SonarQube.block-037.sh).
+
 ```bash
 sudo docker compose config -q
 ```
+
+Script file: [SonarQube.block-038.sh](scripts-SonarQube/SonarQube.block-038.sh).
 
 ```bash
 sudo docker compose config >/dev/null
 ```
 
 Check the fixed image:
+
+Script file: [SonarQube.block-039.sh](scripts-SonarQube/SonarQube.block-039.sh).
 
 ```bash
 sudo grep -E '^    image:' /srv/sonarqube/compose.yaml
@@ -561,15 +641,21 @@ sudo grep -E '^    image:' /srv/sonarqube/compose.yaml
 
 Download image:
 
+Script file: [SonarQube.block-040.sh](scripts-SonarQube/SonarQube.block-040.sh).
+
 ```bash
 cd /srv/sonarqube
 ```
+
+Script file: [SonarQube.block-041.sh](scripts-SonarQube/SonarQube.block-041.sh).
 
 ```bash
 sudo docker compose pull
 ```
 
 Launch:
+
+Script file: [SonarQube.block-042.sh](scripts-SonarQube/SonarQube.block-042.sh).
 
 ```bash
 sudo docker compose up -d
@@ -579,9 +665,13 @@ The first run usually takes a few minutes: the database circuit is created and t
 
 Keep an eye on the condition:
 
+Script file: [SonarQube.block-043.sh](scripts-SonarQube/SonarQube.block-043.sh).
+
 ```bash
 sudo docker compose ps
 ```
+
+Script file: [SonarQube.block-044.sh](scripts-SonarQube/SonarQube.block-044.sh).
 
 ```bash
 sudo docker compose logs -f --tail=200 sonarqube
@@ -593,9 +683,13 @@ When the service is ready, a message about a regular launch appears in the logs,
 
 Check the API from the server:
 
+Script file: [SonarQube.block-045.sh](scripts-SonarQube/SonarQube.block-045.sh).
+
 ```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
 ```
+
+Script file: [SonarQube.block-046.sh](scripts-SonarQube/SonarQube.block-046.sh).
 
 ```bash
 curl -fsS http://192.168.100.220:9000/api/server/version
@@ -605,15 +699,21 @@ Expected status `UP` version `26.7.0.124771`.
 
 Check the publication of the port:
 
+Script file: [SonarQube.block-047.sh](scripts-SonarQube/SonarQube.block-047.sh).
+
 ```bash
 sudo ss -lntp | grep -E '192\.168\.100\.220:9000\b'
 ```
+
+Script file: [SonarQube.block-048.sh](scripts-SonarQube/SonarQube.block-048.sh).
 
 ```bash
 sudo docker port sonarqube
 ```
 
 Check both Docker networks:
+
+Script file: [SonarQube.block-049.sh](scripts-SonarQube/SonarQube.block-049.sh).
 
 ```bash
 sudo docker inspect -f '{{json .NetworkSettings.Networks}}' sonarqube
@@ -673,6 +773,8 @@ A separate account, only for reading reports through the REST API (Quality Gate,
 6. The token isn't stored in this repository, it's not committed. It's placed on the Claude Code machine `~/.claude/secrets/sonar-readonly.token` (`chmod 600`), or transmitted through an environment variable `SONAR_TOKEN` before launching the script.
 
 Use - script `sonar-report.sh` in the same folder:
+
+Script file: [SonarQube.block-050.sh](scripts-SonarQube/SonarQube.block-050.sh).
 
 ```bash
 preparation/3-sonarqube/sonar-report.sh notifyme-backend-dev
@@ -741,9 +843,13 @@ Name `SonarQube` The URL intentionally uses the container name on the internal n
 
 On the Fedora server:
 
+Script file: [SonarQube.block-051.sh](scripts-SonarQube/SonarQube.block-051.sh).
+
 ```bash
 cd /srv/jenkins
 ```
+
+Script file: [SonarQube.block-052.sh](scripts-SonarQube/SonarQube.block-052.sh).
 
 ```bash
 sudo docker compose --profile agent exec jenkins-agent \
@@ -753,6 +859,8 @@ sudo docker compose --profile agent exec jenkins-agent \
 Expected JSON with Status `UP`.
 
 If there is no agent in the image `curl`, perform an independent network verification:
+
+Script file: [SonarQube.block-053.sh](scripts-SonarQube/SonarQube.block-053.sh).
 
 ```bash
 sudo docker run --rm --network infrastructure curlimages/curl:8.16.0 \
@@ -764,6 +872,8 @@ sudo docker run --rm --network infrastructure curlimages/curl:8.16.0 \
 The Jenkins Method `waitForQualityGate` After processing, SonarQube sends the result to Jenkins webhook.
 
 First, generate and save a separate secret longer than 16 characters:
+
+Script file: [SonarQube.block-054.sh](scripts-SonarQube/SonarQube.block-054.sh).
 
 ```bash
 openssl rand -base64 32
@@ -834,15 +944,21 @@ Do not add the token directly to the shell command or Jenkinsfile: it must be su
 
 ## 14. Daily management
 
+Script file: [SonarQube.block-055.sh](scripts-SonarQube/SonarQube.block-055.sh).
+
 ```bash
 cd /srv/sonarqube
 ```
 
 Status:
 
+Script file: [SonarQube.block-056.sh](scripts-SonarQube/SonarQube.block-056.sh).
+
 ```bash
 sudo docker compose ps
 ```
+
+Script file: [SonarQube.block-057.sh](scripts-SonarQube/SonarQube.block-057.sh).
 
 ```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
@@ -850,21 +966,31 @@ curl -fsS http://192.168.100.220:9000/api/system/status
 
 Logs:
 
+Script file: [SonarQube.block-058.sh](scripts-SonarQube/SonarQube.block-058.sh).
+
 ```bash
 sudo docker compose logs --tail=200 sonarqube
 ```
+
+Script file: [SonarQube.block-059.sh](scripts-SonarQube/SonarQube.block-059.sh).
 
 ```bash
 sudo tail -n 200 /srv/sonarqube/logs/sonar.log
 ```
 
+Script file: [SonarQube.block-060.sh](scripts-SonarQube/SonarQube.block-060.sh).
+
 ```bash
 sudo tail -n 200 /srv/sonarqube/logs/web.log
 ```
 
+Script file: [SonarQube.block-061.sh](scripts-SonarQube/SonarQube.block-061.sh).
+
 ```bash
 sudo tail -n 200 /srv/sonarqube/logs/ce.log
 ```
+
+Script file: [SonarQube.block-062.sh](scripts-SonarQube/SonarQube.block-062.sh).
 
 ```bash
 sudo tail -n 200 /srv/sonarqube/logs/es.log
@@ -872,21 +998,29 @@ sudo tail -n 200 /srv/sonarqube/logs/es.log
 
 Restart:
 
+Script file: [SonarQube.block-063.sh](scripts-SonarQube/SonarQube.block-063.sh).
+
 ```bash
 sudo docker compose restart sonarqube
 ```
 
 Stop and launch:
 
+Script file: [SonarQube.block-064.sh](scripts-SonarQube/SonarQube.block-064.sh).
+
 ```bash
 sudo docker compose stop
 ```
+
+Script file: [SonarQube.block-065.sh](scripts-SonarQube/SonarQube.block-065.sh).
 
 ```bash
 sudo docker compose start
 ```
 
 Stop and remove only the container and the regular Compose network, saving bind-mounted data:
+
+Script file: [SonarQube.block-066.sh](scripts-SonarQube/SonarQube.block-066.sh).
 
 ```bash
 sudo docker compose down
@@ -896,9 +1030,13 @@ sudo docker compose down
 
 Load:
 
+Script file: [SonarQube.block-067.sh](scripts-SonarQube/SonarQube.block-067.sh).
+
 ```bash
 sudo docker stats sonarqube --no-stream
 ```
+
+Script file: [SonarQube.block-068.sh](scripts-SonarQube/SonarQube.block-068.sh).
 
 ```bash
 sudo du -sh /srv/sonarqube/{data,extensions,logs}
@@ -924,6 +1062,8 @@ Logs and Elasticsearch index are not a mandatory part of backup.
 
 Create a dump in the existing PostgreSQL backups directory:
 
+Script file: [SonarQube.block-069.sh](scripts-SonarQube/SonarQube.block-069.sh).
+
 ```bash
 sudo sh -c 'docker exec postgres-main pg_dump \
   -U postgres \
@@ -935,11 +1075,15 @@ sudo sh -c 'docker exec postgres-main pg_dump \
 
 Check the file:
 
+Script file: [SonarQube.block-070.sh](scripts-SonarQube/SonarQube.block-070.sh).
+
 ```bash
 sudo ls -lh /srv/postgres-main/backups/sonarqube-*.dump
 ```
 
 Make a dump of roles if it is not already included in the general backup PostgreSQL:
+
+Script file: [SonarQube.block-071.sh](scripts-SonarQube/SonarQube.block-071.sh).
 
 ```bash
 sudo sh -c 'docker exec postgres-main pg_dumpall \
@@ -950,9 +1094,13 @@ sudo sh -c 'docker exec postgres-main pg_dumpall \
 
 ### 15.3. Maintain configuration
 
+Script file: [SonarQube.block-072.sh](scripts-SonarQube/SonarQube.block-072.sh).
+
 ```bash
 cd /srv/sonarqube
 ```
+
+Script file: [SonarQube.block-073.sh](scripts-SonarQube/SonarQube.block-073.sh).
 
 ```bash
 sudo tar -czf "/srv/sonarqube/backups/sonarqube-config-$(date +%F-%H%M%S).tar.gz" \
@@ -962,6 +1110,8 @@ sudo tar -czf "/srv/sonarqube/backups/sonarqube-config-$(date +%F-%H%M%S).tar.gz
 backup `.env` It must remain encrypted or only be on a trusted medium with limited access.
 
 Check the archive without unpacking:
+
+Script file: [SonarQube.block-074.sh](scripts-SonarQube/SonarQube.block-074.sh).
 
 ```bash
 sudo tar -tzf "$(sudo find /srv/sonarqube/backups -maxdepth 1 -name 'sonarqube-config-*.tar.gz' -printf '%T@ %p\n' | sort -nr | head -n1 | cut -d' ' -f2-)"
@@ -985,25 +1135,37 @@ Before the update:
 
 Then:
 
+Script file: [SonarQube.block-075.sh](scripts-SonarQube/SonarQube.block-075.sh).
+
 ```bash
 cd /srv/sonarqube
 ```
+
+Script file: [SonarQube.block-076.sh](scripts-SonarQube/SonarQube.block-076.sh).
 
 ```bash
 sudo docker compose stop sonarqube
 ```
 
+Script file: [SonarQube.block-077.sh](scripts-SonarQube/SonarQube.block-077.sh).
+
 ```bash
 sudoedit /srv/sonarqube/compose.yaml
 ```
+
+Script file: [SonarQube.block-078.sh](scripts-SonarQube/SonarQube.block-078.sh).
 
 ```bash
 sudo docker compose pull
 ```
 
+Script file: [SonarQube.block-079.sh](scripts-SonarQube/SonarQube.block-079.sh).
+
 ```bash
 sudo docker compose up -d
 ```
+
+Script file: [SonarQube.block-080.sh](scripts-SonarQube/SonarQube.block-080.sh).
 
 ```bash
 sudo docker compose logs -f --tail=200 sonarqube
@@ -1017,9 +1179,13 @@ http://192.168.100.220:9000/setup
 
 After launch, check:
 
+Script file: [SonarQube.block-081.sh](scripts-SonarQube/SonarQube.block-081.sh).
+
 ```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
 ```
+
+Script file: [SonarQube.block-082.sh](scripts-SonarQube/SonarQube.block-082.sh).
 
 ```bash
 curl -fsS http://192.168.100.220:9000/api/server/version
@@ -1033,13 +1199,19 @@ When transitioning between calendar years, Community Build may require an interi
 
 ### 17.1. The container is immediately restarted
 
+Script file: [SonarQube.block-083.sh](scripts-SonarQube/SonarQube.block-083.sh).
+
 ```bash
 cd /srv/sonarqube
 ```
 
+Script file: [SonarQube.block-084.sh](scripts-SonarQube/SonarQube.block-084.sh).
+
 ```bash
 sudo docker compose ps -a
 ```
+
+Script file: [SonarQube.block-085.sh](scripts-SonarQube/SonarQube.block-085.sh).
 
 ```bash
 sudo docker compose logs --tail=300 sonarqube
@@ -1056,9 +1228,13 @@ Frequent causes:
 
 ### 17.2. Catalogue rights error
 
+Script file: [SonarQube.block-086.sh](scripts-SonarQube/SonarQube.block-086.sh).
+
 ```bash
 sudo ls -ldZ /srv/sonarqube/{data,extensions,logs}
 ```
+
+Script file: [SonarQube.block-087.sh](scripts-SonarQube/SonarQube.block-087.sh).
 
 ```bash
 sudo chown -R 1000:1000 /srv/sonarqube/{data,extensions,logs}
@@ -1069,6 +1245,8 @@ In Compose, bind mounts should have SELinux suffix `:Z`.
 ### 17.3. PostgreSQL connection error
 
 Check DNS and TCP from the same network:
+
+Script file: [SonarQube.block-088.sh](scripts-SonarQube/SonarQube.block-088.sh).
 
 ```bash
 sudo docker run --rm --network infrastructure postgres:17-alpine \
@@ -1081,9 +1259,13 @@ Check that the value of the password in `.env` It matches the role's password. Y
 
 View the conclusion of the built-in check:
 
+Script file: [SonarQube.block-089.sh](scripts-SonarQube/SonarQube.block-089.sh).
+
 ```bash
 sudo docker inspect --format '{{json .State.Health}}' sonarqube
 ```
+
+Script file: [SonarQube.block-090.sh](scripts-SonarQube/SonarQube.block-090.sh).
 
 ```bash
 sudo docker exec sonarqube sh -c \
@@ -1094,13 +1276,19 @@ At the time of launch, the API naturally returns `STARTING`. After migration and
 
 ### 17.5. Jenkins doesn't see SonarQube
 
+Script file: [SonarQube.block-091.sh](scripts-SonarQube/SonarQube.block-091.sh).
+
 ```bash
 sudo docker network inspect infrastructure
 ```
 
+Script file: [SonarQube.block-092.sh](scripts-SonarQube/SonarQube.block-092.sh).
+
 ```bash
 sudo docker exec jenkins getent hosts sonarqube
 ```
+
+Script file: [SonarQube.block-093.sh](scripts-SonarQube/SonarQube.block-093.sh).
 
 ```bash
 sudo docker exec sonarqube getent hosts jenkins
@@ -1170,19 +1358,27 @@ Installation is considered complete when the following is performed simultaneous
 
 Check after reboot:
 
+Script file: [SonarQube.block-094.sh](scripts-SonarQube/SonarQube.block-094.sh).
+
 ```bash
 sudo reboot
 ```
 
 After reconnection:
 
+Script file: [SonarQube.block-095.sh](scripts-SonarQube/SonarQube.block-095.sh).
+
 ```bash
 sudo docker ps --filter name=sonarqube
 ```
 
+Script file: [SonarQube.block-096.sh](scripts-SonarQube/SonarQube.block-096.sh).
+
 ```bash
 curl -fsS http://192.168.100.220:9000/api/system/status
 ```
+
+Script file: [SonarQube.block-097.sh](scripts-SonarQube/SonarQube.block-097.sh).
 
 ```bash
 sudo docker compose -f /srv/sonarqube/compose.yaml logs --tail=100 sonarqube

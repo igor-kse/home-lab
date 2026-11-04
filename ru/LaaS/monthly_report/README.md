@@ -1,5 +1,7 @@
 # Monthly Report Metrics
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-README` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 Цель: фиксировать минимальный набор данных, из которого позже можно строить графики, отчеты и автоматические проверки состояния локальной инфраструктуры.
 
 ## Ежедневно Автоматически
@@ -8,9 +10,13 @@
 
 Команды:
 
+Файл скрипта: [README.block-001.sh](scripts-README/README.block-001.sh).
+
 ```bash
 smartctl -a /dev/nvme0
 ```
+
+Файл скрипта: [README.block-002.sh](scripts-README/README.block-002.sh).
 
 ```bash
 nvme smart-log /dev/nvme0
@@ -28,9 +34,13 @@ nvme smart-log /dev/nvme0
 
 Команды:
 
+Файл скрипта: [README.block-003.sh](scripts-README/README.block-003.sh).
+
 ```bash
 df -h
 ```
+
+Файл скрипта: [README.block-004.sh](scripts-README/README.block-004.sh).
 
 ```bash
 df -B1
@@ -45,17 +55,25 @@ df -B1
 
 Команды:
 
+Файл скрипта: [README.block-005.sh](scripts-README/README.block-005.sh).
+
 ```bash
 docker system df
 ```
+
+Файл скрипта: [README.block-006.sh](scripts-README/README.block-006.sh).
 
 ```bash
 docker images
 ```
 
+Файл скрипта: [README.block-007.sh](scripts-README/README.block-007.sh).
+
 ```bash
 docker ps -a
 ```
+
+Файл скрипта: [README.block-008.sh](scripts-README/README.block-008.sh).
 
 ```bash
 docker volume ls
@@ -70,13 +88,19 @@ docker volume ls
 
 Для последующего машинного анализа полезно также сохранять JSONL-friendly raw output:
 
+Файл скрипта: [README.block-009.sh](scripts-README/README.block-009.sh).
+
 ```bash
 docker images --format '{{json .}}'
 ```
 
+Файл скрипта: [README.block-010.sh](scripts-README/README.block-010.sh).
+
 ```bash
 docker ps -a --format '{{json .}}'
 ```
+
+Файл скрипта: [README.block-011.sh](scripts-README/README.block-011.sh).
 
 ```bash
 docker volume ls --format '{{json .}}'
@@ -118,6 +142,8 @@ docker volume ls --format '{{json .}}'
 
 Команда:
 
+Файл скрипта: [README.block-012.sh](scripts-README/README.block-012.sh).
+
 ```bash
 systemctl --failed
 ```
@@ -130,6 +156,8 @@ systemctl --failed
 ### 7. Journal disk usage
 
 Команда:
+
+Файл скрипта: [README.block-013.sh](scripts-README/README.block-013.sh).
 
 ```bash
 journalctl --disk-usage
@@ -146,9 +174,13 @@ MaxRetentionSec=75days
 
 Команды:
 
+Файл скрипта: [README.block-014.sh](scripts-README/README.block-014.sh).
+
 ```bash
 uptime
 ```
+
+Файл скрипта: [README.block-015.sh](scripts-README/README.block-015.sh).
 
 ```bash
 free -h
@@ -165,6 +197,8 @@ free -h
 ### 1. Warning/error journal slice
 
 Команда:
+
+Файл скрипта: [README.block-016.sh](scripts-README/README.block-016.sh).
 
 ```bash
 journalctl -p warning..alert --since "30 days ago"
@@ -224,6 +258,8 @@ journalctl -p warning..alert --since "30 days ago"
 ### 6. Security/update snapshot
 
 Команда:
+
+Файл скрипта: [README.block-017.sh](scripts-README/README.block-017.sh).
 
 ```bash
 dnf check-update

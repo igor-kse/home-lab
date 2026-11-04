@@ -1,5 +1,7 @@
 # Metrics Automation Plan
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-Automation Plan` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 Цель: автоматически сохранять raw snapshots состояния сервера в отдельную папку, которую можно синхронизировать с репозиторием и позже использовать для графиков, нормализации и monthly reports.
 
 ## 1. Основная Идея
@@ -71,9 +73,13 @@ free-h_2026-08-03T09-15-00.txt
 
 Команды:
 
+Файл скрипта: [Automation Plan.block-001.sh](scripts-Automation%20Plan/Automation%20Plan.block-001.sh).
+
 ```bash
 smartctl -a /dev/nvme0
 ```
+
+Файл скрипта: [Automation Plan.block-002.sh](scripts-Automation%20Plan/Automation%20Plan.block-002.sh).
 
 ```bash
 nvme smart-log /dev/nvme0
@@ -96,13 +102,19 @@ nvme-smart-log_<timestamp>.txt
 
 Команды:
 
+Файл скрипта: [Automation Plan.block-003.sh](scripts-Automation%20Plan/Automation%20Plan.block-003.sh).
+
 ```bash
 df -h
 ```
 
+Файл скрипта: [Automation Plan.block-004.sh](scripts-Automation%20Plan/Automation%20Plan.block-004.sh).
+
 ```bash
 df -B1
 ```
+
+Файл скрипта: [Automation Plan.block-005.sh](scripts-Automation%20Plan/Automation%20Plan.block-005.sh).
 
 ```bash
 du -sh /srv/*
@@ -126,29 +138,43 @@ du-srv_<timestamp>.txt
 
 Команды:
 
+Файл скрипта: [Automation Plan.block-006.sh](scripts-Automation%20Plan/Automation%20Plan.block-006.sh).
+
 ```bash
 docker system df
 ```
+
+Файл скрипта: [Automation Plan.block-007.sh](scripts-Automation%20Plan/Automation%20Plan.block-007.sh).
 
 ```bash
 docker images
 ```
 
+Файл скрипта: [Automation Plan.block-008.sh](scripts-Automation%20Plan/Automation%20Plan.block-008.sh).
+
 ```bash
 docker ps -a
 ```
+
+Файл скрипта: [Automation Plan.block-009.sh](scripts-Automation%20Plan/Automation%20Plan.block-009.sh).
 
 ```bash
 docker volume ls
 ```
 
+Файл скрипта: [Automation Plan.block-010.sh](scripts-Automation%20Plan/Automation%20Plan.block-010.sh).
+
 ```bash
 docker images --format '{{json .}}'
 ```
 
+Файл скрипта: [Automation Plan.block-011.sh](scripts-Automation%20Plan/Automation%20Plan.block-011.sh).
+
 ```bash
 docker ps -a --format '{{json .}}'
 ```
+
+Файл скрипта: [Automation Plan.block-012.sh](scripts-Automation%20Plan/Automation%20Plan.block-012.sh).
 
 ```bash
 docker volume ls --format '{{json .}}'
@@ -178,6 +204,8 @@ docker-volume-ls-jsonl_<timestamp>.jsonl
 
 Команда:
 
+Файл скрипта: [Automation Plan.block-013.sh](scripts-Automation%20Plan/Automation%20Plan.block-013.sh).
+
 ```bash
 systemctl --failed
 ```
@@ -197,6 +225,8 @@ systemctl-failed_<timestamp>.txt
 ```
 
 Команда:
+
+Файл скрипта: [Automation Plan.block-014.sh](scripts-Automation%20Plan/Automation%20Plan.block-014.sh).
 
 ```bash
 journalctl --disk-usage
@@ -218,21 +248,31 @@ journal-disk-usage_<timestamp>.txt
 
 Команды:
 
+Файл скрипта: [Automation Plan.block-015.sh](scripts-Automation%20Plan/Automation%20Plan.block-015.sh).
+
 ```bash
 uptime
 ```
+
+Файл скрипта: [Automation Plan.block-016.sh](scripts-Automation%20Plan/Automation%20Plan.block-016.sh).
 
 ```bash
 free -h
 ```
 
+Файл скрипта: [Automation Plan.block-017.sh](scripts-Automation%20Plan/Automation%20Plan.block-017.sh).
+
 ```bash
 hostnamectl
 ```
 
+Файл скрипта: [Automation Plan.block-018.sh](scripts-Automation%20Plan/Automation%20Plan.block-018.sh).
+
 ```bash
 timedatectl
 ```
+
+Файл скрипта: [Automation Plan.block-019.sh](scripts-Automation%20Plan/Automation%20Plan.block-019.sh).
 
 ```bash
 uname -r
@@ -262,6 +302,8 @@ uname-r_<timestamp>.txt
 
 Команда:
 
+Файл скрипта: [Automation Plan.block-020.sh](scripts-Automation%20Plan/Automation%20Plan.block-020.sh).
+
 ```bash
 journalctl -p warning..alert --since "30 days ago"
 ```
@@ -282,6 +324,8 @@ journal-warning-alert-30d_<timestamp>.txt
 
 Команда:
 
+Файл скрипта: [Automation Plan.block-021.sh](scripts-Automation%20Plan/Automation%20Plan.block-021.sh).
+
 ```bash
 docker system df -v
 ```
@@ -301,6 +345,8 @@ docker-system-df-v_<timestamp>.txt
 ```
 
 Команда:
+
+Файл скрипта: [Automation Plan.block-022.sh](scripts-Automation%20Plan/Automation%20Plan.block-022.sh).
 
 ```bash
 dnf check-update
@@ -324,13 +370,19 @@ dnf-check-update_<timestamp>.txt
 
 Команды:
 
+Файл скрипта: [Automation Plan.block-023.sh](scripts-Automation%20Plan/Automation%20Plan.block-023.sh).
+
 ```bash
 du -sh /srv/jenkins
 ```
 
+Файл скрипта: [Automation Plan.block-024.sh](scripts-Automation%20Plan/Automation%20Plan.block-024.sh).
+
 ```bash
 du -sh /srv/jenkins/jobs 2>/dev/null
 ```
+
+Файл скрипта: [Automation Plan.block-025.sh](scripts-Automation%20Plan/Automation%20Plan.block-025.sh).
 
 ```bash
 du -sh /srv/jenkins/workspace 2>/dev/null
@@ -355,6 +407,8 @@ jenkins-du-workspace_<timestamp>.txt
 ```
 
 Команды:
+
+Файл скрипта: [Automation Plan.block-026.sh](scripts-Automation%20Plan/Automation%20Plan.block-026.sh).
 
 ```bash
 du -sh /srv/postgres-main

@@ -1,5 +1,7 @@
 # Plane MCP: подключение Codex и Claude из WSL к self-hosted Plane
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-Plane-MCP` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 ## 1. Цель и схема
 
 Подключить официальный Plane MCP Server к Codex CLI и Claude Code, которые запускаются внутри изолированного WSL-дистрибутива `AgentLab` по инструкции [WSL-setup.md](../../../PC/WSL-setup.md).
@@ -94,6 +96,8 @@ http://192.168.100.220:3001/acme/projects/
 
 В Windows PowerShell войти как обычный пользователь:
 
+Файл скрипта: [Plane-MCP.block-001.ps1](scripts-Plane-MCP/Plane-MCP.block-001.ps1).
+
 ```powershell
 wsl -d AgentLab -u engineer
 ```
@@ -101,6 +105,8 @@ wsl -d AgentLab -u engineer
 Все следующие команды до отдельного указания выполняются внутри WSL.
 
 Проверить пользователя:
+
+Файл скрипта: [Plane-MCP.block-002.sh](scripts-Plane-MCP/Plane-MCP.block-002.sh).
 
 ```bash
 whoami
@@ -110,6 +116,8 @@ whoami
 
 Проверить HTTP-доступ к Plane:
 
+Файл скрипта: [Plane-MCP.block-003.sh](scripts-Plane-MCP/Plane-MCP.block-003.sh).
+
 ```bash
 curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
 ```
@@ -118,9 +126,13 @@ curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
 
 Задать параметры для текущей shell:
 
+Файл скрипта: [Plane-MCP.block-004.sh](scripts-Plane-MCP/Plane-MCP.block-004.sh).
+
 ```bash
 export PLANE_BASE_URL='http://192.168.100.220:3001'
 ```
+
+Файл скрипта: [Plane-MCP.block-005.sh](scripts-Plane-MCP/Plane-MCP.block-005.sh).
 
 ```bash
 export PLANE_WORKSPACE_SLUG='REPLACE_WITH_WORKSPACE_SLUG'
@@ -128,11 +140,15 @@ export PLANE_WORKSPACE_SLUG='REPLACE_WITH_WORKSPACE_SLUG'
 
 Ввести token без отображения и без записи значения в history:
 
+Файл скрипта: [Plane-MCP.block-006.sh](scripts-Plane-MCP/Plane-MCP.block-006.sh).
+
 ```bash
 read -rsp 'Plane Personal Access Token: ' PLANE_API_KEY; echo; export PLANE_API_KEY
 ```
 
 Проверить Plane REST API:
+
+Файл скрипта: [Plane-MCP.block-007.sh](scripts-Plane-MCP/Plane-MCP.block-007.sh).
 
 ```bash
 curl --fail-with-body --header "x-api-key: $PLANE_API_KEY" "$PLANE_BASE_URL/api/v1/users/me/"
@@ -146,11 +162,15 @@ curl --fail-with-body --header "x-api-key: $PLANE_API_KEY" "$PLANE_BASE_URL/api/
 
 Скачать официальный Linux installer:
 
+Файл скрипта: [Plane-MCP.block-008.sh](scripts-Plane-MCP/Plane-MCP.block-008.sh).
+
 ```bash
 curl -fLsS https://astral.sh/uv/install.sh -o /tmp/install-uv.sh
 ```
 
 Просмотреть его:
+
+Файл скрипта: [Plane-MCP.block-009.sh](scripts-Plane-MCP/Plane-MCP.block-009.sh).
 
 ```bash
 less /tmp/install-uv.sh
@@ -158,11 +178,15 @@ less /tmp/install-uv.sh
 
 Запустить от пользователя `engineer`:
 
+Файл скрипта: [Plane-MCP.block-010.sh](scripts-Plane-MCP/Plane-MCP.block-010.sh).
+
 ```bash
 sh /tmp/install-uv.sh
 ```
 
 Удалить временный файл:
+
+Файл скрипта: [Plane-MCP.block-011.sh](scripts-Plane-MCP/Plane-MCP.block-011.sh).
 
 ```bash
 rm /tmp/install-uv.sh
@@ -170,21 +194,29 @@ rm /tmp/install-uv.sh
 
 Обновить `PATH` текущей shell:
 
+Файл скрипта: [Plane-MCP.block-012.sh](scripts-Plane-MCP/Plane-MCP.block-012.sh).
+
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Проверить:
 
+Файл скрипта: [Plane-MCP.block-013.sh](scripts-Plane-MCP/Plane-MCP.block-013.sh).
+
 ```bash
 uv --version
 ```
+
+Файл скрипта: [Plane-MCP.block-014.sh](scripts-Plane-MCP/Plane-MCP.block-014.sh).
 
 ```bash
 uvx --version
 ```
 
 Если после нового входа `uv` не находится, выполнить:
+
+Файл скрипта: [Plane-MCP.block-015.sh](scripts-Plane-MCP/Plane-MCP.block-015.sh).
 
 ```bash
 /home/engineer/.local/bin/uv python update-shell
@@ -198,19 +230,27 @@ uvx --version
 
 Проверить их без вывода token:
 
+Файл скрипта: [Plane-MCP.block-016.sh](scripts-Plane-MCP/Plane-MCP.block-016.sh).
+
 ```bash
 if [ -n "$PLANE_API_KEY" ]; then echo 'PLANE_API_KEY is set'; else echo 'PLANE_API_KEY is missing'; fi
 ```
 
+Файл скрипта: [Plane-MCP.block-017.sh](scripts-Plane-MCP/Plane-MCP.block-017.sh).
+
 ```bash
 printf '%s\n' "$PLANE_BASE_URL"
 ```
+
+Файл скрипта: [Plane-MCP.block-018.sh](scripts-Plane-MCP/Plane-MCP.block-018.sh).
 
 ```bash
 printf '%s\n' "$PLANE_WORKSPACE_SLUG"
 ```
 
 Запустить зафиксированную версию:
+
+Файл скрипта: [Plane-MCP.block-019.sh](scripts-Plane-MCP/Plane-MCP.block-019.sh).
 
 ```bash
 uvx plane-mcp-server==0.3.3 stdio
@@ -226,9 +266,13 @@ Token и base URL хранятся один раз. Workspace slug launcher тр
 
 Создать каталог:
 
+Файл скрипта: [Plane-MCP.block-020.sh](scripts-Plane-MCP/Plane-MCP.block-020.sh).
+
 ```bash
 mkdir -p "$HOME/.config/agent-mcp/plane"
 ```
+
+Файл скрипта: [Plane-MCP.block-021.sh](scripts-Plane-MCP/Plane-MCP.block-021.sh).
 
 ```bash
 chmod 700 "$HOME/.config/agent-mcp" "$HOME/.config/agent-mcp/plane"
@@ -236,9 +280,13 @@ chmod 700 "$HOME/.config/agent-mcp" "$HOME/.config/agent-mcp/plane"
 
 Если `WSL-setup.md` выполнялась до появления `-Mcp`, создать пустой config для Claude:
 
+Файл скрипта: [Plane-MCP.block-022.sh](scripts-Plane-MCP/Plane-MCP.block-022.sh).
+
 ```bash
 printf '%s\n' '{"mcpServers":{}}' > "$HOME/.config/agent-mcp/empty.json"
 ```
+
+Файл скрипта: [Plane-MCP.block-023.sh](scripts-Plane-MCP/Plane-MCP.block-023.sh).
 
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/empty.json"
@@ -246,16 +294,22 @@ chmod 600 "$HOME/.config/agent-mcp/empty.json"
 
 ### 8.1. Token и URL
 
+Файл скрипта: [Plane-MCP.block-024.sh](scripts-Plane-MCP/Plane-MCP.block-024.sh).
+
 ```bash
 nano "$HOME/.config/agent-mcp/plane/env"
 ```
 
 Записать без `PLANE_WORKSPACE_SLUG`:
 
+Файл скрипта: [Plane-MCP.block-025.sh](scripts-Plane-MCP/Plane-MCP.block-025.sh).
+
 ```bash
 PLANE_API_KEY='REPLACE_WITH_PLANE_PERSONAL_ACCESS_TOKEN'
 PLANE_BASE_URL='http://192.168.100.220:3001'
 ```
+
+Файл скрипта: [Plane-MCP.block-026.sh](scripts-Plane-MCP/Plane-MCP.block-026.sh).
 
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/plane/env"
@@ -263,11 +317,15 @@ chmod 600 "$HOME/.config/agent-mcp/plane/env"
 
 ### 8.2. MCP runner
 
+Файл скрипта: [Plane-MCP.block-027.sh](scripts-Plane-MCP/Plane-MCP.block-027.sh).
+
 ```bash
 nano "$HOME/.config/agent-mcp/plane/run"
 ```
 
 Записать:
+
+Файл скрипта: [Plane-MCP.block-028.sh](scripts-Plane-MCP/Plane-MCP.block-028.sh).
 
 ```bash
 #!/usr/bin/env bash
@@ -287,9 +345,13 @@ exec /home/engineer/.local/bin/uvx plane-mcp-server==0.3.3 stdio
 
 Runner сохраняет slug сессии, затем загружает закрытые token и URL. Значение из `-PlaneSlug` остаётся приоритетным, даже если slug случайно появится в env-файле.
 
+Файл скрипта: [Plane-MCP.block-029.sh](scripts-Plane-MCP/Plane-MCP.block-029.sh).
+
 ```bash
 chmod 700 "$HOME/.config/agent-mcp/plane/run"
 ```
+
+Файл скрипта: [Plane-MCP.block-030.sh](scripts-Plane-MCP/Plane-MCP.block-030.sh).
 
 ```bash
 stat -c '%a %U:%G %n' "$HOME/.config/agent-mcp/plane/env" "$HOME/.config/agent-mcp/plane/run"
@@ -301,9 +363,13 @@ stat -c '%a %U:%G %n' "$HOME/.config/agent-mcp/plane/env" "$HOME/.config/agent-m
 
 ### 9.1. Codex
 
+Файл скрипта: [Plane-MCP.block-031.sh](scripts-Plane-MCP/Plane-MCP.block-031.sh).
+
 ```bash
 mkdir -p "$HOME/.codex"
 ```
+
+Файл скрипта: [Plane-MCP.block-032.sh](scripts-Plane-MCP/Plane-MCP.block-032.sh).
 
 ```bash
 nano "$HOME/.codex/config.toml"
@@ -320,6 +386,8 @@ env_vars = ["PLANE_WORKSPACE_SLUG"]
 
 `env_vars` разрешает передать runner-у session slug. Token и URL отсутствуют в config и environment Codex.
 
+Файл скрипта: [Plane-MCP.block-033.sh](scripts-Plane-MCP/Plane-MCP.block-033.sh).
+
 ```bash
 codex mcp list
 ```
@@ -327,6 +395,8 @@ codex mcp list
 Не редактировать Windows-файл `%USERPROFILE%\.codex\config.toml`.
 
 ### 9.2. Claude
+
+Файл скрипта: [Plane-MCP.block-034.sh](scripts-Plane-MCP/Plane-MCP.block-034.sh).
 
 ```bash
 nano "$HOME/.config/agent-mcp/plane/claude.json"
@@ -343,6 +413,8 @@ nano "$HOME/.config/agent-mcp/plane/claude.json"
 }
 ```
 
+Файл скрипта: [Plane-MCP.block-035.sh](scripts-Plane-MCP/Plane-MCP.block-035.sh).
+
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/plane/claude.json"
 ```
@@ -351,25 +423,35 @@ Launcher использует `--mcp-config` вместе с `--strict-mcp-confi
 
 ### 9.3. Запуск
 
+Файл скрипта: [Plane-MCP.block-036.sh](scripts-Plane-MCP/Plane-MCP.block-036.sh).
+
 ```bash
 exit
 ```
 
 Примеры из Windows PowerShell:
 
+Файл скрипта: [Plane-MCP.block-037.ps1](scripts-Plane-MCP/Plane-MCP.block-037.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
 ```
 
+Файл скрипта: [Plane-MCP.block-038.ps1](scripts-Plane-MCP/Plane-MCP.block-038.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug work
 ```
+
+Файл скрипта: [Plane-MCP.block-039.ps1](scripts-Plane-MCP/Plane-MCP.block-039.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug personal
 ```
 
 Без `-Mcp` Plane не запускается:
+
+Файл скрипта: [Plane-MCP.block-040.ps1](scripts-Plane-MCP/Plane-MCP.block-040.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex
@@ -380,6 +462,8 @@ Launcher отклонит `-Mcp plane` без slug и `-PlaneSlug` без `-Mcp 
 ## 10. Контрольная проверка
 
 Запустить с первым slug:
+
+Файл скрипта: [Plane-MCP.block-041.ps1](scripts-Plane-MCP/Plane-MCP.block-041.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
@@ -394,6 +478,8 @@ startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
 ```
 
 После read-only и write test закрыть сессию и повторить с другим slug:
+
+Файл скрипта: [Plane-MCP.block-042.ps1](scripts-Plane-MCP/Plane-MCP.block-042.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug work
@@ -418,6 +504,8 @@ Plane token не должен давать доступ к GitLab. Описан�
 
 Версия package находится в `/home/engineer/.config/agent-mcp/plane/run`. После просмотра changelog заменить её:
 
+Файл скрипта: [Plane-MCP.block-043.sh](scripts-Plane-MCP/Plane-MCP.block-043.sh).
+
 ```bash
 exec /home/engineer/.local/bin/uvx plane-mcp-server==NEW_VERSION stdio
 ```
@@ -425,6 +513,8 @@ exec /home/engineer/.local/bin/uvx plane-mcp-server==NEW_VERSION stdio
 Повторить тесты с каждым используемым slug.
 
 Для отзыва token удалить PAT в Plane UI и env-файл:
+
+Файл скрипта: [Plane-MCP.block-044.sh](scripts-Plane-MCP/Plane-MCP.block-044.sh).
 
 ```bash
 rm -f "$HOME/.config/agent-mcp/plane/env"
@@ -436,6 +526,8 @@ rm -f "$HOME/.config/agent-mcp/plane/env"
 
 Правильная форма:
 
+Файл скрипта: [Plane-MCP.block-045.ps1](scripts-Plane-MCP/Plane-MCP.block-045.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug actual-workspace-slug
 ```
@@ -444,9 +536,13 @@ startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug actual-workspace-slug
 
 ### 13.2. Env или runner отсутствует
 
+Файл скрипта: [Plane-MCP.block-046.sh](scripts-Plane-MCP/Plane-MCP.block-046.sh).
+
 ```bash
 stat -c '%a %U:%G %n' "$HOME/.config/agent-mcp/plane/env" "$HOME/.config/agent-mcp/plane/run"
 ```
+
+Файл скрипта: [Plane-MCP.block-047.sh](scripts-Plane-MCP/Plane-MCP.block-047.sh).
 
 ```bash
 test -x "$HOME/.config/agent-mcp/plane/run" && echo 'runner executable'
@@ -456,6 +552,8 @@ test -x "$HOME/.config/agent-mcp/plane/run" && echo 'runner executable'
 
 ### 13.3. Plane недоступен
 
+Файл скрипта: [Plane-MCP.block-048.sh](scripts-Plane-MCP/Plane-MCP.block-048.sh).
+
 ```bash
 curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
 ```
@@ -464,25 +562,37 @@ curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
 
 ### 13.4. API возвращает 401 или 403
 
+Файл скрипта: [Plane-MCP.block-049.sh](scripts-Plane-MCP/Plane-MCP.block-049.sh).
+
 ```bash
 set -a
 ```
+
+Файл скрипта: [Plane-MCP.block-050.sh](scripts-Plane-MCP/Plane-MCP.block-050.sh).
 
 ```bash
 . "$HOME/.config/agent-mcp/plane/env"
 ```
 
+Файл скрипта: [Plane-MCP.block-051.sh](scripts-Plane-MCP/Plane-MCP.block-051.sh).
+
 ```bash
 export PLANE_WORKSPACE_SLUG='actual-workspace-slug'
 ```
+
+Файл скрипта: [Plane-MCP.block-052.sh](scripts-Plane-MCP/Plane-MCP.block-052.sh).
 
 ```bash
 set +a
 ```
 
+Файл скрипта: [Plane-MCP.block-053.sh](scripts-Plane-MCP/Plane-MCP.block-053.sh).
+
 ```bash
 curl --fail-with-body --header "x-api-key: $PLANE_API_KEY" "$PLANE_BASE_URL/api/v1/users/me/"
 ```
+
+Файл скрипта: [Plane-MCP.block-054.sh](scripts-Plane-MCP/Plane-MCP.block-054.sh).
 
 ```bash
 unset PLANE_API_KEY PLANE_WORKSPACE_SLUG PLANE_BASE_URL
@@ -490,15 +600,21 @@ unset PLANE_API_KEY PLANE_WORKSPACE_SLUG PLANE_BASE_URL
 
 ### 13.5. Tools отсутствуют
 
+Файл скрипта: [Plane-MCP.block-055.sh](scripts-Plane-MCP/Plane-MCP.block-055.sh).
+
 ```bash
 codex mcp list
 ```
+
+Файл скрипта: [Plane-MCP.block-056.sh](scripts-Plane-MCP/Plane-MCP.block-056.sh).
 
 ```bash
 jq empty "$HOME/.config/agent-mcp/plane/claude.json"
 ```
 
 Runner вручную требует slug:
+
+Файл скрипта: [Plane-MCP.block-057.sh](scripts-Plane-MCP/Plane-MCP.block-057.sh).
 
 ```bash
 PLANE_WORKSPACE_SLUG='actual-workspace-slug' "$HOME/.config/agent-mcp/plane/run"

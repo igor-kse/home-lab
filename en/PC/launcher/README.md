@@ -1,5 +1,7 @@
 # Interactive homeLab launcher
 
+> PowerShell/Bash blocks below are also saved in the `scripts-README` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 `startAgent.ps1` replaces the legacy launcher. Requirements: PowerShell 7, Linux Python 3.11+, and ext4 with POSIX ACLs. Install the Linux helper separately. The script does not migrate WSL or create users automatically.
 
 ## Normal startup
@@ -7,6 +9,8 @@
 Before your first session, read the [setup and troubleshooting walkthrough](first-run.md): where the registry lives, why `isolationReviewed` is required, how to check Docker, and what `-Check` means. It also records the migration results as of October 29, 2026, separately from the intended design.
 
 The `agent` user may belong to the supplementary `users` group, whose GID is resolved by name. Other supplementary groups block startup. The helper clears all supplementary groups when launching the CLI. Do not grant the `users` group access to personal keys or privileged resources.
+
+Script file: [README.block-001.ps1](scripts-README/README.block-001.ps1).
 
 ```powershell
 startAgent.ps1
@@ -26,6 +30,8 @@ First complete the [homeLab migration](../WSL-migration-from-legacy.md): rename 
 
 In PowerShell 7 on Windows, from this directory or the installed `E:\WSL\tools` package:
 
+Script file: [README.block-002.ps1](scripts-README/README.block-002.ps1).
+
 ```powershell
 .\install-launcher.ps1
 ```
@@ -35,6 +41,8 @@ The installer places the helper at `/usr/local/lib/homelab-launcher/launcher.py`
 Check executable paths and PATH as agent. If Node was installed through nvm, put its actual `bin` directory in the registry: the launcher deliberately does not run a login shell or the user's profile.
 
 Edit the registry in an administrative session:
+
+Script file: [README.block-003.ps1](scripts-README/README.block-003.ps1).
 
 ```powershell
 wsl -d homeLab -u root --cd / -- nano /etc/homelab-launcher/registry.json
@@ -59,6 +67,8 @@ The current list is local: undocumented Plane APIs and browser cookies are not u
 
 Inspect the catalog and configuration without granting access:
 
+Script file: [README.block-004.ps1](scripts-README/README.block-004.ps1).
+
 ```powershell
 startAgent.ps1 -Check
 ```
@@ -72,6 +82,8 @@ startAgent.ps1 -Check
 - One agent UID supports one session, which may include multiple projects. Do not use this UID for persistent services, cron jobs, or other interactive processes.
 - On exit, `/builds` is closed to agent, all agent processes are terminated, and permissions are restored. New, replaced, and renamed files remain; they become engineer-owned with private permissions: 600, or 700 for directories/executables. Existing objects' permissions are restored from the journal.
 - A separate guard restores access permissions if the root supervisor dies. Abrupt WSL termination or a power failure requires recovery at the next startup; a saved journal blocks a new session.
+
+Script file: [README.block-005.ps1](scripts-README/README.block-005.ps1).
 
 ```powershell
 startAgent.ps1 -Recover
@@ -87,11 +99,15 @@ For Codex, the launcher first reads the actual MCP list, disables unselected ser
 
 ## Development checks
 
+Script file: [README.block-006.ps1](scripts-README/README.block-006.ps1).
+
 ```powershell
 .\test-menu.ps1
 ```
 
 Run Linux tests as root in a test environment:
+
+Script file: [README.block-007.sh](scripts-README/README.block-007.sh).
 
 ```bash
 python3 test_launcher.py

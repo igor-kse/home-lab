@@ -1,5 +1,7 @@
 # Migrating from legacy AgentLab to homeLab for development and agents
 
+> PowerShell/Bash blocks below are also saved in the `scripts-WSL-migration-from-legacy` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 Date: October 28, 2026. This guide is for an environment already configured using the [legacy document](WSL-agent-only-legacy.md). The target setup and launcher requirements are described in [WSL-setup.md](WSL-setup.md).
 
 The commands below are steps for the human to perform, not a report of a completed migration. We do not recreate the distro: we rename the AgentLab registration to homeLab, retain engineer, and add agent. Commands before step 3a use AgentLab; subsequent commands use homeLab. If the original name differs, replace only that original name in checks and backup commands.
@@ -24,6 +26,8 @@ Keep WSL 2, ext4.vhdx on E:, engineer without sudo, a restricted home, disabled 
 
 In Windows PowerShell:
 
+Script file: [WSL-migration-from-legacy.block-001.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-001.ps1).
+
 ```powershell
 wsl --list --verbose
 wsl --version
@@ -34,6 +38,8 @@ Get-Content "$env:USERPROFILE\.wslconfig"
 If .wslconfig is absent, record that; do not create it just to read it. Record the WSL name, launcher path, VHDX path, and enabled Docker Desktop integrations. Check shortcuts and terminal profiles that invoke the old launcher.
 
 As engineer in WSL:
+
+Script file: [WSL-migration-from-legacy.block-002.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-002.sh).
 
 ```bash
 id
@@ -51,6 +57,8 @@ For each old Windows checkout, inspect git status, local branches, and unpushed 
 First wait for agents to finish, save changes, and terminate ALL old launcher processes. Their finally blocks may terminate WSL even after new work has started. Do not shut down WSL while tasks are active.
 
 Create a new uniquely named backup directory in PowerShell:
+
+Script file: [WSL-migration-from-legacy.block-003.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-003.ps1).
 
 ```powershell
 $migrationBackup = 'E:\WSL\backups\migration-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
@@ -72,6 +80,8 @@ Test-import the export under a new unused name and directory following the main 
 
 After its processes exit, rename the actual **legacy** launcher. Skip this step if the new interactive launcher is already installed. This standard-path example checks for the new helper:
 
+Script file: [WSL-migration-from-legacy.block-004.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-004.ps1).
+
 ```powershell
 $launcher = 'E:\WSL\tools\startAgent.ps1'
 if (Test-Path -LiteralPath $launcher) {
@@ -92,6 +102,8 @@ Do not recursively delete /workspace: Windows project mounts may remain there. A
 This changes only the WSL registration name. Linux users and files are preserved. The `E:\WSL\AgentLab` directory and VHDX remain where they are; do not rename them manually. The main guide uses `E:\WSL\homeLab` for new installations, but renaming an existing distro does not require moving its VHDX. The Linux hostname is not changed automatically either.
 
 Ubuntu documents renaming through `DistributionName` in the Windows Registry. Do this after backup and disabling the old launcher, during a downtime window for all WSL distributions and Docker Desktop. In PowerShell as your ordinary Windows user:
+
+Script file: [WSL-migration-from-legacy.block-005.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-005.ps1).
 
 ```powershell
 wsl --shutdown
@@ -125,6 +137,8 @@ After renaming:
 
 Inspect /etc/wsl.conf through an administrative session from Windows:
 
+Script file: [WSL-migration-from-legacy.block-006.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-006.ps1).
+
 ```powershell
 wsl -d homeLab -u root
 ```
@@ -154,6 +168,8 @@ Apply the global setting during an agreed downtime window: exit Linux, close IDE
 
 In a root shell, install ACL support and create the user following section 3 of the main guide:
 
+Script file: [WSL-migration-from-legacy.block-007.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-007.sh).
+
 ```bash
 apt update
 apt install acl
@@ -161,6 +177,8 @@ getent passwd agent
 ```
 
 If agent already exists, inspect its purpose, home, and groups; do not repurpose an unknown account. If it does not exist:
+
+Script file: [WSL-migration-from-legacy.block-008.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-008.sh).
 
 ```bash
 adduser --disabled-password --gecos "" agent
@@ -179,6 +197,8 @@ Neither user has sudo; agent must also stay out of docker/lxd/disk and other pri
 Install CLIs and necessary user runtimes afresh as agent using current vendor instructions. Engineer's existing nvm/Node stays with engineer. A suitable system JDK does not need reinstalling. Do not make adopting mise a mandatory part of this migration.
 
 Open a separate shell for setup:
+
+Script file: [WSL-migration-from-legacy.block-009.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-009.ps1).
 
 ```powershell
 wsl -d homeLab -u agent --cd /home/agent
@@ -205,6 +225,8 @@ Keep original Windows checkouts until the result is confirmed. Git history alone
 First read the [Docker and first-session walkthrough](launcher/first-run.md). Docker Desktop integration does not separate engineer and agent: disabling it for homeLab affects both. During migration, agent could access `backend.sock`; disabling integration allowed preflight to pass. Preserving Docker/Testcontainers inside homeLab is therefore not an automatically completed migration step. Container tests require a separately prepared environment.
 
 As agent, run:
+
+Script file: [WSL-migration-from-legacy.block-010.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-010.sh).
 
 ```bash
 id

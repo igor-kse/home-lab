@@ -1,5 +1,7 @@
 # postgres-main: the main PostgreSQL server infrastructure
 
+> PowerShell/Bash blocks below are also saved in the `scripts-Postgres-main` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 ## 1. Appointment and outcome
 
 This instruction raises one PostgreSQL server for infrastructure applications on Fedora:
@@ -47,27 +49,39 @@ Instructions must be carried out before the start [Docker Engine: Installation a
 
 Check:
 
+Script file: [Postgres-main.block-001.sh](scripts-Postgres-main/Postgres-main.block-001.sh).
+
 ```bash
 sudo docker version
 ```
+
+Script file: [Postgres-main.block-002.sh](scripts-Postgres-main/Postgres-main.block-002.sh).
 
 ```bash
 sudo docker compose version
 ```
 
+Script file: [Postgres-main.block-003.sh](scripts-Postgres-main/Postgres-main.block-003.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
 
+Script file: [Postgres-main.block-004.sh](scripts-Postgres-main/Postgres-main.block-004.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Script file: [Postgres-main.block-005.sh](scripts-Postgres-main/Postgres-main.block-005.sh).
 
 ```bash
 df -h /srv
 ```
 
 Check that the PostgreSQL external port is not occupied:
+
+Script file: [Postgres-main.block-006.sh](scripts-Postgres-main/Postgres-main.block-006.sh).
 
 ```bash
 sudo ss -lntp | grep ':15432\b' || true
@@ -76,6 +90,8 @@ sudo ss -lntp | grep ':15432\b' || true
 If the port is busy, stop and find out which process is using it; don't randomly select another port.
 
 Find out the local IPv4 address of the laptop:
+
+Script file: [Postgres-main.block-007.sh](scripts-Postgres-main/Postgres-main.block-007.sh).
 
 ```bash
 ip -br -4 addr
@@ -92,9 +108,13 @@ Expected:
 
 Check to see if a container or catalogue already exists for this purpose:
 
+Script file: [Postgres-main.block-008.sh](scripts-Postgres-main/Postgres-main.block-008.sh).
+
 ```bash
 sudo docker ps -a --filter name=postgres-main
 ```
+
+Script file: [Postgres-main.block-009.sh](scripts-Postgres-main/Postgres-main.block-009.sh).
 
 ```bash
 sudo ls -la /srv/postgres-main 2>/dev/null || true
@@ -108,23 +128,33 @@ If an existing installation or data is detected, do not overwrite it and first f
 
 ### 3.1. Create a structure
 
+Script file: [Postgres-main.block-010.sh](scripts-Postgres-main/Postgres-main.block-010.sh).
+
 ```bash
 sudo mkdir -p /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-main/secrets
 ```
 
 Official Debian-based image `postgres:17` Uses UID/GID `999:999`:
 
+Script file: [Postgres-main.block-011.sh](scripts-Postgres-main/Postgres-main.block-011.sh).
+
 ```bash
 sudo chown -R 999:999 /srv/postgres-main/data
 ```
+
+Script file: [Postgres-main.block-012.sh](scripts-Postgres-main/Postgres-main.block-012.sh).
 
 ```bash
 sudo chown root:root /srv/postgres-main /srv/postgres-main/backups /srv/postgres-main/secrets
 ```
 
+Script file: [Postgres-main.block-013.sh](scripts-Postgres-main/Postgres-main.block-013.sh).
+
 ```bash
 sudo chmod 755 /srv/postgres-main
 ```
+
+Script file: [Postgres-main.block-014.sh](scripts-Postgres-main/Postgres-main.block-014.sh).
 
 ```bash
 sudo chmod 750 /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-main/secrets
@@ -133,6 +163,8 @@ sudo chmod 750 /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-
 Regime `755` on `/srv/postgres-main` allows a regular administrator to go to the directory and run commands from there through `sudo`. Contents `.env`, `compose.yaml`, `secrets`, `data` and `backups` It is protected by certain more stringent rights below `600`: without a bat `x` It is impossible to enter even if you have the right to read.
 
 Check:
+
+Script file: [Postgres-main.block-015.sh](scripts-Postgres-main/Postgres-main.block-015.sh).
 
 ```bash
 sudo stat -c '%a %u:%g %n' /srv/postgres-main /srv/postgres-main/data /srv/postgres-main/backups /srv/postgres-main/secrets
@@ -151,15 +183,21 @@ Expected:
 
 Create a secret immediately in a protected file:
 
+Script file: [Postgres-main.block-016.sh](scripts-Postgres-main/Postgres-main.block-016.sh).
+
 ```bash
 openssl rand -base64 48 | sudo tee /srv/postgres-main/secrets/postgres_admin_password >/dev/null
 ```
+
+Script file: [Postgres-main.block-017.sh](scripts-Postgres-main/Postgres-main.block-017.sh).
 
 ```bash
 sudo chmod 600 /srv/postgres-main/secrets/postgres_admin_password
 ```
 
 Check the rights without displaying the password:
+
+Script file: [Postgres-main.block-018.sh](scripts-Postgres-main/Postgres-main.block-018.sh).
 
 ```bash
 sudo stat -c '%a %U:%G %n' /srv/postgres-main/secrets/postgres_admin_password
@@ -177,6 +215,8 @@ This password belongs to PostgreSQL superuser `postgres`. It should not be used 
 
 ### 3.3. Create local parameters
 
+Script file: [Postgres-main.block-019.sh](scripts-Postgres-main/Postgres-main.block-019.sh).
+
 ```bash
 sudoedit /srv/postgres-main/.env
 ```
@@ -192,9 +232,13 @@ POSTGRES_PORT=15432
 
 Limit reading of the file:
 
+Script file: [Postgres-main.block-020.sh](scripts-Postgres-main/Postgres-main.block-020.sh).
+
 ```bash
 sudo chmod 600 /srv/postgres-main/.env
 ```
+
+Script file: [Postgres-main.block-021.sh](scripts-Postgres-main/Postgres-main.block-021.sh).
 
 ```bash
 sudo stat -c '%a %U:%G %n' /srv/postgres-main/.env
@@ -208,11 +252,15 @@ Expected `600 root:root /srv/postgres-main/.env`.
 
 Check network availability:
 
+Script file: [Postgres-main.block-022.sh](scripts-Postgres-main/Postgres-main.block-022.sh).
+
 ```bash
 sudo docker network inspect infrastructure >/dev/null 2>&1 && echo exists || echo missing
 ```
 
 If it is shown `missing`, create:
+
+Script file: [Postgres-main.block-023.sh](scripts-Postgres-main/Postgres-main.block-023.sh).
 
 ```bash
 sudo docker network create --driver bridge --internal infrastructure
@@ -220,11 +268,15 @@ sudo docker network create --driver bridge --internal infrastructure
 
 Check:
 
+Script file: [Postgres-main.block-024.sh](scripts-Postgres-main/Postgres-main.block-024.sh).
+
 ```bash
 sudo docker network inspect infrastructure
 ```
 
 Check for signs of isolation:
+
+Script file: [Postgres-main.block-025.sh](scripts-Postgres-main/Postgres-main.block-025.sh).
 
 ```bash
 sudo docker network inspect infrastructure --format '{{.Internal}}'
@@ -241,6 +293,8 @@ The presence of a container on this network does not cancel PostgreSQL authentic
 ---
 
 ## 5. Create a Docker Compose configuration
+
+Script file: [Postgres-main.block-026.sh](scripts-Postgres-main/Postgres-main.block-026.sh).
 
 ```bash
 sudoedit /srv/postgres-main/compose.yaml
@@ -335,15 +389,21 @@ Changing a port number is not a security in itself. Access is limited to LAN IP 
 
 Limit reading of the Compose file:
 
+Script file: [Postgres-main.block-027.sh](scripts-Postgres-main/Postgres-main.block-027.sh).
+
 ```bash
 sudo chmod 600 /srv/postgres-main/compose.yaml
 ```
 
 Check the configuration:
 
+Script file: [Postgres-main.block-028.sh](scripts-Postgres-main/Postgres-main.block-028.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Script file: [Postgres-main.block-029.sh](scripts-Postgres-main/Postgres-main.block-029.sh).
 
 ```bash
 sudo docker compose config --quiet
@@ -357,15 +417,21 @@ Success – the command is completed without withdrawal and error.
 
 ### 6.1. Download the image
 
+Script file: [Postgres-main.block-030.sh](scripts-Postgres-main/Postgres-main.block-030.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Script file: [Postgres-main.block-031.sh](scripts-Postgres-main/Postgres-main.block-031.sh).
 
 ```bash
 sudo docker compose pull
 ```
 
 ### 6.2. Launch the container
+
+Script file: [Postgres-main.block-032.sh](scripts-Postgres-main/Postgres-main.block-032.sh).
 
 ```bash
 sudo docker compose up -d
@@ -374,6 +440,8 @@ sudo docker compose up -d
 The first initialization usually takes a few seconds.
 
 ### 6.3. Check status
+
+Script file: [Postgres-main.block-033.sh](scripts-Postgres-main/Postgres-main.block-033.sh).
 
 ```bash
 sudo docker compose ps
@@ -387,6 +455,8 @@ postgres-main   Up ... (healthy)
 
 View the latest messages without constant waiting:
 
+Script file: [Postgres-main.block-034.sh](scripts-Postgres-main/Postgres-main.block-034.sh).
+
 ```bash
 sudo docker compose logs --tail=100 postgres-main
 ```
@@ -395,9 +465,13 @@ There should be a line in the log that says you're ready to accept connections, 
 
 ### 6.4. Verify version and readiness
 
+Script file: [Postgres-main.block-035.sh](scripts-Postgres-main/Postgres-main.block-035.sh).
+
 ```bash
 sudo docker compose exec postgres-main postgres --version
 ```
+
+Script file: [Postgres-main.block-036.sh](scripts-Postgres-main/Postgres-main.block-036.sh).
 
 ```bash
 sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
@@ -421,11 +495,15 @@ Password from `/run/secrets/postgres_admin_password` is read at the first initia
 
 Check what Docker has applied to the mounted secret SELinux container tag:
 
+Script file: [Postgres-main.block-037.sh](scripts-Postgres-main/Postgres-main.block-037.sh).
+
 ```bash
 sudo ls -lZ /srv/postgres-main/secrets/postgres_admin_password
 ```
 
 In the context of the file, the type is expected `container_file_t`, not `var_t`. The contents of the file are not displayed during this check.
+
+Script file: [Postgres-main.block-038.sh](scripts-Postgres-main/Postgres-main.block-038.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW data_checksums;"
@@ -433,11 +511,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW dat
 
 Expected `on`.
 
+Script file: [Postgres-main.block-039.sh](scripts-Postgres-main/Postgres-main.block-039.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW password_encryption;"
 ```
 
 Expected `scram-sha-256`.
+
+Script file: [Postgres-main.block-040.sh](scripts-Postgres-main/Postgres-main.block-040.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SHOW listen_addresses;"
@@ -449,6 +531,8 @@ In the container image expected `*`, Access is limited to host port binding to a
 
 Check the connected networks:
 
+Script file: [Postgres-main.block-041.sh](scripts-Postgres-main/Postgres-main.block-041.sh).
+
 ```bash
 sudo docker inspect postgres-main --format '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}'
 ```
@@ -459,6 +543,8 @@ Both networks are expected:
 infrastructure
 postgres-main-lan
 ```
+
+Script file: [Postgres-main.block-042.sh](scripts-Postgres-main/Postgres-main.block-042.sh).
 
 ```bash
 sudo docker port postgres-main
@@ -472,6 +558,8 @@ A line of type is expected:
 
 The IP must match the `POSTGRES_HOST`. Publications on `0.0.0.0` It shouldn't be.
 
+Script file: [Postgres-main.block-043.sh](scripts-Postgres-main/Postgres-main.block-043.sh).
+
 ```bash
 sudo ss -lntp | grep ':15432\b'
 ```
@@ -479,6 +567,8 @@ sudo ss -lntp | grep ':15432\b'
 An audition is expected `15432` purely `POSTGRES_HOST`. External `5432` It doesn't take up the configuration.
 
 ### 7.3. Check the connection from the Docker network
+
+Script file: [Postgres-main.block-044.sh](scripts-Postgres-main/Postgres-main.block-044.sh).
 
 ```bash
 sudo docker run --rm --network infrastructure postgres:17 pg_isready -h postgres-main -p 5432
@@ -490,6 +580,8 @@ Expected `accepting connections`.
 
 On a working Windows computer, perform by replacing the IP with the value `POSTGRES_HOST`:
 
+Script file: [Postgres-main.block-045.ps1](scripts-Postgres-main/Postgres-main.block-045.ps1).
+
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 15432
 ```
@@ -498,9 +590,13 @@ Expected `TcpTestSucceeded : True`.
 
 If the connection is blocked, check the active zone on Fedora:
 
+Script file: [Postgres-main.block-046.sh](scripts-Postgres-main/Postgres-main.block-046.sh).
+
 ```bash
 sudo firewall-cmd --get-active-zones
 ```
+
+Script file: [Postgres-main.block-047.sh](scripts-Postgres-main/Postgres-main.block-047.sh).
 
 ```bash
 sudo firewall-cmd --list-all
@@ -508,13 +604,19 @@ sudo firewall-cmd --list-all
 
 If necessary, allow `15432/tcp` It's only in the active zone of the home interface `FedoraWorkstation`; to use the actual name:
 
+Script file: [Postgres-main.block-048.sh](scripts-Postgres-main/Postgres-main.block-048.sh).
+
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=15432/tcp
 ```
 
+Script file: [Postgres-main.block-049.sh](scripts-Postgres-main/Postgres-main.block-049.sh).
+
 ```bash
 sudo firewall-cmd --reload
 ```
+
+Script file: [Postgres-main.block-050.sh](scripts-Postgres-main/Postgres-main.block-050.sh).
 
 ```bash
 sudo firewall-cmd --zone=FedoraWorkstation --list-ports
@@ -540,9 +642,13 @@ By default, at the rights level of the database, PostgreSQL issues pseudoroles `
 
 For an infrastructure server, application roles do not require this:
 
+Script file: [Postgres-main.block-051.sh](scripts-Postgres-main/Postgres-main.block-051.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;"
 ```
+
+Script file: [Postgres-main.block-052.sh](scripts-Postgres-main/Postgres-main.block-052.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;"
@@ -560,6 +666,8 @@ Forgejo does not have to be connected as `postgres`.
 
 First, generate a separate role password `forgejo` And save it in the password manager:
 
+Script file: [Postgres-main.block-053.sh](scripts-Postgres-main/Postgres-main.block-053.sh).
+
 ```bash
 openssl rand -base64 32
 ```
@@ -568,9 +676,13 @@ Do not insert a password directly into the SQL command or shell history.
 
 Open the interactive `psql`:
 
+Script file: [Postgres-main.block-054.sh](scripts-Postgres-main/Postgres-main.block-054.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Script file: [Postgres-main.block-055.sh](scripts-Postgres-main/Postgres-main.block-055.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -v ON_ERROR_STOP=1
@@ -633,11 +745,15 @@ Exit:
 
 ### 8.1. Check the role and owner of the database
 
+Script file: [Postgres-main.block-056.sh](scripts-Postgres-main/Postgres-main.block-056.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\du forgejo'
 ```
 
 The role shouldn't be `Superuser`, `Create role`, `Create DB` or `Replication`.
+
+Script file: [Postgres-main.block-057.sh](scripts-Postgres-main/Postgres-main.block-057.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\l+ forgejo'
@@ -648,6 +764,8 @@ The owner of the database should be `forgejo`.
 ### 8.2. Check the real Forgejo-role connection
 
 Launch a temporary one `psql`-A client on the same closed network:
+
+Script file: [Postgres-main.block-058.sh](scripts-Postgres-main/Postgres-main.block-058.sh).
 
 ```bash
 sudo docker run --rm -it --network infrastructure postgres:17 psql -h postgres-main -U forgejo -d forgejo -c 'SELECT current_user, current_database();'
@@ -743,11 +861,15 @@ This partition creates an initial control copy, and the full schedule, external 
 
 ### 10.1. Preserve global objects and roles
 
+Script file: [Postgres-main.block-059.sh](scripts-Postgres-main/Postgres-main.block-059.sh).
+
 ```bash
 sudo sh -c 'docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main pg_dumpall -U postgres --roles-only > /srv/postgres-main/backups/roles-$(date +%F-%H%M%S).sql'
 ```
 
 ### 10.2. Save the Forgejo database in custom format
+
+Script file: [Postgres-main.block-060.sh](scripts-Postgres-main/Postgres-main.block-060.sh).
 
 ```bash
 sudo sh -c 'docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main pg_dump -U postgres --format=custom --create forgejo > /srv/postgres-main/backups/forgejo-$(date +%F-%H%M%S).dump'
@@ -755,17 +877,23 @@ sudo sh -c 'docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-m
 
 Close the reading of backup files:
 
+Script file: [Postgres-main.block-061.sh](scripts-Postgres-main/Postgres-main.block-061.sh).
+
 ```bash
 sudo chmod 600 /srv/postgres-main/backups/*
 ```
 
 Check the files:
 
+Script file: [Postgres-main.block-062.sh](scripts-Postgres-main/Postgres-main.block-062.sh).
+
 ```bash
 sudo ls -lh /srv/postgres-main/backups
 ```
 
 Check the structure of the last dump without recovery:
+
+Script file: [Postgres-main.block-063.sh](scripts-Postgres-main/Postgres-main.block-063.sh).
 
 ```bash
 sudo sh -c 'latest=$(ls -1t /srv/postgres-main/backups/forgejo-*.dump | head -n1); docker compose -f /srv/postgres-main/compose.yaml exec -T postgres-main pg_restore --list < "$latest" | head -n 20'
@@ -791,11 +919,15 @@ This is different from a unit file with `ExecStart=docker compose up -d`: such u
 
 Verify that both auto-start conditions are met:
 
+Script file: [Postgres-main.block-064.sh](scripts-Postgres-main/Postgres-main.block-064.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
 
 Expected `enabled`.
+
+Script file: [Postgres-main.block-065.sh](scripts-Postgres-main/Postgres-main.block-065.sh).
 
 ```bash
 sudo docker inspect postgres-main --format '{{.HostConfig.RestartPolicy.Name}}'
@@ -807,9 +939,13 @@ If the container is manually stopped by the command `docker stop`, politics `unl
 
 Before the reboot:
 
+Script file: [Postgres-main.block-066.sh](scripts-Postgres-main/Postgres-main.block-066.sh).
+
 ```bash
 systemctl --failed
 ```
+
+Script file: [Postgres-main.block-067.sh](scripts-Postgres-main/Postgres-main.block-067.sh).
 
 ```bash
 cd /srv/postgres-main && sudo docker compose ps
@@ -817,27 +953,39 @@ cd /srv/postgres-main && sudo docker compose ps
 
 Reboot the server:
 
+Script file: [Postgres-main.block-068.sh](scripts-Postgres-main/Postgres-main.block-068.sh).
+
 ```bash
 sudo reboot
 ```
 
 After restoring the SSH connection:
 
+Script file: [Postgres-main.block-069.sh](scripts-Postgres-main/Postgres-main.block-069.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Script file: [Postgres-main.block-070.sh](scripts-Postgres-main/Postgres-main.block-070.sh).
 
 ```bash
 cd /srv/postgres-main && sudo docker compose ps
 ```
 
+Script file: [Postgres-main.block-071.sh](scripts-Postgres-main/Postgres-main.block-071.sh).
+
 ```bash
 sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
 ```
 
+Script file: [Postgres-main.block-072.sh](scripts-Postgres-main/Postgres-main.block-072.sh).
+
 ```bash
 sudo docker run --rm --network infrastructure postgres:17 pg_isready -h postgres-main -p 5432
 ```
+
+Script file: [Postgres-main.block-073.sh](scripts-Postgres-main/Postgres-main.block-073.sh).
 
 ```bash
 sudo docker port postgres-main
@@ -849,11 +997,15 @@ Expected: Docker is active, `postgres-main` It is automatically up and healthy, 
 
 ## 12. Daily Diagnostic commands
 
+Script file: [Postgres-main.block-074.sh](scripts-Postgres-main/Postgres-main.block-074.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
 
 Status:
+
+Script file: [Postgres-main.block-075.sh](scripts-Postgres-main/Postgres-main.block-075.sh).
 
 ```bash
 sudo docker compose ps
@@ -861,11 +1013,15 @@ sudo docker compose ps
 
 Latest magazines:
 
+Script file: [Postgres-main.block-076.sh](scripts-Postgres-main/Postgres-main.block-076.sh).
+
 ```bash
 sudo docker compose logs --tail=100 postgres-main
 ```
 
 Keep an eye on the magazine; the exit— `Ctrl+C`:
+
+Script file: [Postgres-main.block-077.sh](scripts-Postgres-main/Postgres-main.block-077.sh).
 
 ```bash
 sudo docker compose logs -f postgres-main
@@ -873,11 +1029,15 @@ sudo docker compose logs -f postgres-main
 
 Check readiness:
 
+Script file: [Postgres-main.block-078.sh](scripts-Postgres-main/Postgres-main.block-078.sh).
+
 ```bash
 sudo docker compose exec postgres-main pg_isready -U postgres -d postgres
 ```
 
 Open administrative `psql`:
+
+Script file: [Postgres-main.block-079.sh](scripts-Postgres-main/Postgres-main.block-079.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres
@@ -885,11 +1045,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres
 
 List of bases:
 
+Script file: [Postgres-main.block-080.sh](scripts-Postgres-main/Postgres-main.block-080.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\l+'
 ```
 
 Role list:
+
+Script file: [Postgres-main.block-081.sh](scripts-Postgres-main/Postgres-main.block-081.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\du'
@@ -897,11 +1061,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c '\du'
 
 Active connections:
 
+Script file: [Postgres-main.block-082.sh](scripts-Postgres-main/Postgres-main.block-082.sh).
+
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SELECT datname, usename, application_name, client_addr, state FROM pg_stat_activity ORDER BY datname, usename;"
 ```
 
 Base sizes:
+
+Script file: [Postgres-main.block-083.sh](scripts-Postgres-main/Postgres-main.block-083.sh).
 
 ```bash
 sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SELECT datname, pg_size_pretty(pg_database_size(datname)) AS size FROM pg_database ORDER BY pg_database_size(datname) DESC;"
@@ -909,11 +1077,15 @@ sudo docker compose exec postgres-main psql -U postgres -d postgres -c "SELECT d
 
 Use of the disc:
 
+Script file: [Postgres-main.block-084.sh](scripts-Postgres-main/Postgres-main.block-084.sh).
+
 ```bash
 sudo du -sh /srv/postgres-main/data /srv/postgres-main/backups
 ```
 
 Soft restart:
+
+Script file: [Postgres-main.block-085.sh](scripts-Postgres-main/Postgres-main.block-085.sh).
 
 ```bash
 sudo docker compose restart postgres-main
@@ -927,25 +1099,37 @@ Don't remove `/srv/postgres-main/data`, do not `docker compose down -v` keep out
 
 Before updating, create a fresh backup and check the free space.
 
+Script file: [Postgres-main.block-086.sh](scripts-Postgres-main/Postgres-main.block-086.sh).
+
 ```bash
 cd /srv/postgres-main
 ```
+
+Script file: [Postgres-main.block-087.sh](scripts-Postgres-main/Postgres-main.block-087.sh).
 
 ```bash
 sudo docker compose pull postgres-main
 ```
 
+Script file: [Postgres-main.block-088.sh](scripts-Postgres-main/Postgres-main.block-088.sh).
+
 ```bash
 sudo docker compose up -d
 ```
+
+Script file: [Postgres-main.block-089.sh](scripts-Postgres-main/Postgres-main.block-089.sh).
 
 ```bash
 sudo docker compose ps
 ```
 
+Script file: [Postgres-main.block-090.sh](scripts-Postgres-main/Postgres-main.block-090.sh).
+
 ```bash
 sudo docker compose logs --tail=100 postgres-main
 ```
+
+Script file: [Postgres-main.block-091.sh](scripts-Postgres-main/Postgres-main.block-091.sh).
 
 ```bash
 sudo docker compose exec postgres-main postgres --version

@@ -1,5 +1,7 @@
 # Переход с legacy AgentLab на homeLab для разработки и агентов
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-WSL-migration-from-legacy` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 Дата: 28 октября 2026 года. Инструкция для уже настроенной среды по [legacy-документу](WSL-agent-only-legacy.md). Целевое устройство и требования к launcher описаны в [WSL-setup.md](WSL-setup.md).
 
 Команды ниже — план выполнения человеком, а не отчёт о проведённой миграции. Дистрибутив не пересоздаём: переименовываем регистрацию AgentLab в homeLab, сохраняем engineer и добавляем agent. До шага 3а команды используют старое имя AgentLab, после — homeLab. Если исходное имя другое, заменить только исходное имя в проверках и backup-командах.
@@ -24,6 +26,8 @@
 
 В Windows PowerShell:
 
+Файл скрипта: [WSL-migration-from-legacy.block-001.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-001.ps1).
+
 ```powershell
 wsl --list --verbose
 wsl --version
@@ -34,6 +38,8 @@ Get-Content "$env:USERPROFILE\.wslconfig"
 Если .wslconfig отсутствует, зафиксировать это; не создавать его только ради чтения. Записать имя WSL, путь launcher, путь VHDX и включённые Docker Desktop integrations. Проверить ярлыки/терминальные профили, которые запускают старый launcher.
 
 От engineer в WSL:
+
+Файл скрипта: [WSL-migration-from-legacy.block-002.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-002.sh).
 
 ```bash
 id
@@ -51,6 +57,8 @@ command -v git java node npm
 Сначала дождаться окончания работы агентов, сохранить изменения и завершить ВСЕ старые launcher-процессы. Их finally может завершить WSL даже после начала новой работы. Не выполнять shutdown при активных задачах.
 
 В PowerShell создать новую уникальную папку backup:
+
+Файл скрипта: [WSL-migration-from-legacy.block-003.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-003.ps1).
 
 ```powershell
 $migrationBackup = 'E:\WSL\backups\migration-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
@@ -72,6 +80,8 @@ if ($LASTEXITCODE -ne 0) { throw 'WSL export failed' }
 
 После завершения его процессов переименовать фактический **legacy** launcher. Если уже установлен новый интерактивный launcher, этот шаг пропустить. Пример для стандартного пути с проверкой нового helper:
 
+Файл скрипта: [WSL-migration-from-legacy.block-004.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-004.ps1).
+
 ```powershell
 $launcher = 'E:\WSL\tools\startAgent.ps1'
 if (Test-Path -LiteralPath $launcher) {
@@ -92,6 +102,8 @@ if (Test-Path -LiteralPath $launcher) {
 Этот шаг меняет только имя регистрации WSL. Linux-пользователи и файлы сохраняются. Каталог `E:\WSL\AgentLab` и VHDX остаются на прежнем месте; не переименовывать их вручную. Для новой установки основная инструкция использует `E:\WSL\homeLab`, но переезд существующего VHDX для смены имени не нужен. Linux hostname также не меняется автоматически.
 
 Ubuntu документирует переименование через `DistributionName` в реестре Windows. Выполнить после backup и отключения старого launcher, в окно простоя всех WSL и Docker Desktop. В PowerShell своего обычного Windows-пользователя:
+
+Файл скрипта: [WSL-migration-from-legacy.block-005.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-005.ps1).
 
 ```powershell
 wsl --shutdown
@@ -125,6 +137,8 @@ wsl -d homeLab -u engineer -- id
 
 Проверить /etc/wsl.conf через административную сессию из Windows:
 
+Файл скрипта: [WSL-migration-from-legacy.block-006.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-006.ps1).
+
 ```powershell
 wsl -d homeLab -u root
 ```
@@ -154,6 +168,8 @@ default=engineer
 
 В root-shell установить ACL и создать пользователя по разделу 3 основной инструкции:
 
+Файл скрипта: [WSL-migration-from-legacy.block-007.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-007.sh).
+
 ```bash
 apt update
 apt install acl
@@ -161,6 +177,8 @@ getent passwd agent
 ```
 
 Если agent уже существует, проверить его назначение, home и группы; не переиспользовать неизвестную учётную запись. Если пользователя нет:
+
+Файл скрипта: [WSL-migration-from-legacy.block-008.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-008.sh).
 
 ```bash
 adduser --disabled-password --gecos "" agent
@@ -179,6 +197,8 @@ id agent
 Установить CLI и необходимые пользовательские runtime заново от agent по актуальным инструкциям поставщика. Существующий nvm/Node engineer остаётся у engineer. Общий системный JDK не нужно переустанавливать, если подходит проекту. Не совмещать миграцию с обязательным переходом на mise.
 
 Для настройки открыть отдельную shell:
+
+Файл скрипта: [WSL-migration-from-legacy.block-009.ps1](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-009.ps1).
 
 ```powershell
 wsl -d homeLab -u agent --cd /home/agent
@@ -205,6 +225,8 @@ wsl -d homeLab -u agent --cd /home/agent
 Сначала прочитать [разбор Docker и первого запуска](launcher/first-run.md). Интеграция Docker Desktop не разделяет engineer и agent: отключение для homeLab затрагивает обоих. В ходе перехода обнаружился доступный agent `backend.sock`; после отключения integration preflight прошёл. Поэтому сохранение Docker/Testcontainers внутри homeLab не является автоматически выполненной частью миграции. Для контейнерных тестов потребуется отдельно подготовленная среда.
 
 От agent выполнить:
+
+Файл скрипта: [WSL-migration-from-legacy.block-010.sh](scripts-WSL-migration-from-legacy/WSL-migration-from-legacy.block-010.sh).
 
 ```bash
 id

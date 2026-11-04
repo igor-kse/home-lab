@@ -1,5 +1,7 @@
 # Prerequisites: Headless Laptop Server
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-Linux preparation` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 Короткий чеклист перед разворачиванием сервисов.
 
 ## 1. BIOS / UEFI
@@ -24,9 +26,13 @@ Boot after power loss: predictable
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-001.sh](scripts-Linux%20preparation/Linux%20preparation.block-001.sh).
+
 ```bash
 sudo dnf upgrade --refresh
 ```
+
+Файл скрипта: [Linux preparation.block-002.sh](scripts-Linux%20preparation/Linux%20preparation.block-002.sh).
 
 ```bash
 sudo reboot
@@ -40,9 +46,13 @@ sudo reboot
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-003.sh](scripts-Linux%20preparation/Linux%20preparation.block-003.sh).
+
 ```bash
 sudo hostnamectl set-hostname laptop-server
 ```
+
+Файл скрипта: [Linux preparation.block-004.sh](scripts-Linux%20preparation/Linux%20preparation.block-004.sh).
 
 ```bash
 hostnamectl
@@ -56,13 +66,19 @@ hostnamectl
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-005.sh](scripts-Linux%20preparation/Linux%20preparation.block-005.sh).
+
 ```bash
 timedatectl
 ```
 
+Файл скрипта: [Linux preparation.block-006.sh](scripts-Linux%20preparation/Linux%20preparation.block-006.sh).
+
 ```bash
 sudo timedatectl set-timezone Asia/Tbilisi
 ```
+
+Файл скрипта: [Linux preparation.block-007.sh](scripts-Linux%20preparation/Linux%20preparation.block-007.sh).
 
 ```bash
 timedatectl
@@ -76,13 +92,19 @@ timedatectl
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-008.sh](scripts-Linux%20preparation/Linux%20preparation.block-008.sh).
+
 ```bash
 sudo systemctl enable --now sshd
 ```
 
+Файл скрипта: [Linux preparation.block-009.sh](scripts-Linux%20preparation/Linux%20preparation.block-009.sh).
+
 ```bash
 systemctl status sshd --no-pager
 ```
+
+Файл скрипта: [Linux preparation.block-010.sh](scripts-Linux%20preparation/Linux%20preparation.block-010.sh).
 
 ```bash
 ip addr
@@ -96,13 +118,19 @@ ip addr
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-011.sh](scripts-Linux%20preparation/Linux%20preparation.block-011.sh).
+
 ```bash
 ip addr
 ```
 
+Файл скрипта: [Linux preparation.block-012.sh](scripts-Linux%20preparation/Linux%20preparation.block-012.sh).
+
 ```bash
 ip route
 ```
+
+Файл скрипта: [Linux preparation.block-013.sh](scripts-Linux%20preparation/Linux%20preparation.block-013.sh).
 
 ```bash
 nmcli device status
@@ -116,9 +144,13 @@ nmcli device status
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-014.sh](scripts-Linux%20preparation/Linux%20preparation.block-014.sh).
+
 ```bash
 getent hosts laptop-server
 ```
+
+Файл скрипта: [Linux preparation.block-015.sh](scripts-Linux%20preparation/Linux%20preparation.block-015.sh).
 
 ```bash
 ping -c 3 laptop-server
@@ -132,9 +164,13 @@ ping -c 3 laptop-server
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-016.sh](scripts-Linux%20preparation/Linux%20preparation.block-016.sh).
+
 ```bash
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 ```
+
+Файл скрипта: [Linux preparation.block-017.sh](scripts-Linux%20preparation/Linux%20preparation.block-017.sh).
 
 ```bash
 systemctl status sleep.target suspend.target hibernate.target hybrid-sleep.target --no-pager
@@ -148,13 +184,19 @@ systemctl status sleep.target suspend.target hibernate.target hybrid-sleep.targe
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-018.sh](scripts-Linux%20preparation/Linux%20preparation.block-018.sh).
+
 ```bash
 sudoedit /etc/systemd/logind.conf
 ```
 
+Файл скрипта: [Linux preparation.block-019.sh](scripts-Linux%20preparation/Linux%20preparation.block-019.sh).
+
 ```bash
 sudo systemctl restart systemd-logind
 ```
+
+Файл скрипта: [Linux preparation.block-020.sh](scripts-Linux%20preparation/Linux%20preparation.block-020.sh).
 
 ```bash
 grep -E 'HandleLidSwitch|HandleLidSwitchExternalPower|HandleLidSwitchDocked' /etc/systemd/logind.conf
@@ -176,17 +218,25 @@ HandleLidSwitchDocked=ignore
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-021.sh](scripts-Linux%20preparation/Linux%20preparation.block-021.sh).
+
 ```bash
 sudo systemctl enable --now firewalld
 ```
+
+Файл скрипта: [Linux preparation.block-022.sh](scripts-Linux%20preparation/Linux%20preparation.block-022.sh).
 
 ```bash
 sudo firewall-cmd --permanent --add-service=ssh
 ```
 
+Файл скрипта: [Linux preparation.block-023.sh](scripts-Linux%20preparation/Linux%20preparation.block-023.sh).
+
 ```bash
 sudo firewall-cmd --reload
 ```
+
+Файл скрипта: [Linux preparation.block-024.sh](scripts-Linux%20preparation/Linux%20preparation.block-024.sh).
 
 ```bash
 sudo firewall-cmd --list-all
@@ -200,13 +250,19 @@ sudo firewall-cmd --list-all
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-025.sh](scripts-Linux%20preparation/Linux%20preparation.block-025.sh).
+
 ```bash
 sudo dnf install -y smartmontools nvme-cli
 ```
 
+Файл скрипта: [Linux preparation.block-026.sh](scripts-Linux%20preparation/Linux%20preparation.block-026.sh).
+
 ```bash
 sudo smartctl -a /dev/nvme0
 ```
+
+Файл скрипта: [Linux preparation.block-027.sh](scripts-Linux%20preparation/Linux%20preparation.block-027.sh).
 
 ```bash
 sudo nvme smart-log /dev/nvme0
@@ -220,9 +276,13 @@ sudo nvme smart-log /dev/nvme0
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-028.sh](scripts-Linux%20preparation/Linux%20preparation.block-028.sh).
+
 ```bash
 df -h
 ```
+
+Файл скрипта: [Linux preparation.block-029.sh](scripts-Linux%20preparation/Linux%20preparation.block-029.sh).
 
 ```bash
 lsblk
@@ -236,9 +296,13 @@ lsblk
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-030.sh](scripts-Linux%20preparation/Linux%20preparation.block-030.sh).
+
 ```bash
 sudo mkdir -p /srv/{app,postgres,forgejo,woodpecker,caddy,backups-local,health}
 ```
+
+Файл скрипта: [Linux preparation.block-031.sh](scripts-Linux%20preparation/Linux%20preparation.block-031.sh).
 
 ```bash
 sudo ls -la /srv
@@ -252,13 +316,19 @@ sudo ls -la /srv
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-032.sh](scripts-Linux%20preparation/Linux%20preparation.block-032.sh).
+
 ```bash
 sudoedit /etc/systemd/journald.conf
 ```
 
+Файл скрипта: [Linux preparation.block-033.sh](scripts-Linux%20preparation/Linux%20preparation.block-033.sh).
+
 ```bash
 sudo systemctl restart systemd-journald
 ```
+
+Файл скрипта: [Linux preparation.block-034.sh](scripts-Linux%20preparation/Linux%20preparation.block-034.sh).
 
 ```bash
 journalctl --disk-usage
@@ -280,23 +350,33 @@ MaxRetentionSec=75days
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-035.sh](scripts-Linux%20preparation/Linux%20preparation.block-035.sh).
+
 ```bash
 sudo reboot
 ```
 
 После перезагрузки с рабочей машины:
 
+Файл скрипта: [Linux preparation.block-036.sh](scripts-Linux%20preparation/Linux%20preparation.block-036.sh).
+
 ```bash
 ssh user@laptop-server
 ```
+
+Файл скрипта: [Linux preparation.block-037.sh](scripts-Linux%20preparation/Linux%20preparation.block-037.sh).
 
 ```bash
 uptime
 ```
 
+Файл скрипта: [Linux preparation.block-038.sh](scripts-Linux%20preparation/Linux%20preparation.block-038.sh).
+
 ```bash
 systemctl --failed
 ```
+
+Файл скрипта: [Linux preparation.block-039.sh](scripts-Linux%20preparation/Linux%20preparation.block-039.sh).
 
 ```bash
 df -h
@@ -310,25 +390,37 @@ df -h
 
 **Команда:**
 
+Файл скрипта: [Linux preparation.block-040.sh](scripts-Linux%20preparation/Linux%20preparation.block-040.sh).
+
 ```bash
 hostnamectl
 ```
+
+Файл скрипта: [Linux preparation.block-041.sh](scripts-Linux%20preparation/Linux%20preparation.block-041.sh).
 
 ```bash
 timedatectl
 ```
 
+Файл скрипта: [Linux preparation.block-042.sh](scripts-Linux%20preparation/Linux%20preparation.block-042.sh).
+
 ```bash
 systemctl --failed
 ```
+
+Файл скрипта: [Linux preparation.block-043.sh](scripts-Linux%20preparation/Linux%20preparation.block-043.sh).
 
 ```bash
 df -h
 ```
 
+Файл скрипта: [Linux preparation.block-044.sh](scripts-Linux%20preparation/Linux%20preparation.block-044.sh).
+
 ```bash
 sudo firewall-cmd --list-all
 ```
+
+Файл скрипта: [Linux preparation.block-045.sh](scripts-Linux%20preparation/Linux%20preparation.block-045.sh).
 
 ```bash
 sudo nvme smart-log /dev/nvme0

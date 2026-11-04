@@ -1,5 +1,7 @@
 # Your first homeLab session: what to configure and why
 
+> PowerShell/Bash blocks below are also saved in the `scripts-first-run` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 Updated on October 29, 2026, based on the migration from the legacy setup. This supplements the [migration guide](../WSL-migration-from-legacy.md) and [launcher README](README.md); it does not replace WSL preparation.
 
 ## How the setup works
@@ -23,6 +25,8 @@ The registry is owned by root but is **not located in `/root`**. It is not the W
 
 Open the active file from PowerShell:
 
+Script file: [first-run.block-001.ps1](scripts-first-run/first-run.block-001.ps1).
+
 ```powershell
 wsl -d homeLab -u root -- nano /etc/homelab-launcher/registry.json
 ```
@@ -32,6 +36,8 @@ In nano, press `Ctrl+O`, then Enter to save, and `Ctrl+X` to exit. If nano is un
 ## Installation and updates
 
 You need **PowerShell 7 on Windows** and **Python 3.11+ inside WSL**. Windows PowerShell 5.1 is not supported. From the package directory:
+
+Script file: [first-run.block-002.ps1](scripts-first-run/first-run.block-002.ps1).
 
 ```powershell
 pwsh
@@ -61,6 +67,8 @@ To disable integration:
 5. In PowerShell, run `wsl --terminate homeLab`. This stops all homeLab processes, including the IDE backend; reconnect the IDE afterward. This is a one-time step to apply settings, not the normal way to end a launcher session.
 6. Check access as agent:
 
+Script file: [first-run.block-003.ps1](scripts-first-run/first-run.block-003.ps1).
+
 ```powershell
 wsl -d homeLab -u agent -- sh -c 'if test -w /mnt/wsl/docker-desktop/shared-sockets/host-services/backend.sock; then echo ACCESSIBLE; else echo BLOCKED; fi'
 ```
@@ -88,6 +96,8 @@ Follow the detailed [step-by-step access checks in the Russian companion](../../
 
 To run the built-in preflight **without changing the registry, starting the CLI, or granting project access**, execute this in PowerShell:
 
+Script file: [first-run.block-004.ps1](scripts-first-run/first-run.block-004.ps1).
+
 ```powershell
 $audit = @'
 import runpy
@@ -112,6 +122,8 @@ After the checks pass, the administrator opens the registry using the command ab
 Keep the JSON valid, including the required commas between fields. If the access model changes—Docker, interop, sudo, or groups—set this back to `false` until you repeat the checks.
 
 ## Project selection and the first session
+
+Script file: [first-run.block-005.ps1](scripts-first-run/first-run.block-005.ps1).
 
 ```powershell
 startAgent.ps1 -Check

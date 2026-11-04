@@ -1,5 +1,7 @@
 # Archive: a hardened WSL node for Codex CLI and Claude Code
 
+> PowerShell/Bash blocks below are also saved in the `scripts-WSL-agent-only-legacy` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 > Archived October 28, 2026 at the Wayback Machine, current instructions: [WSL for agents and development](WSL-setup.md). Below is the old schema with Windows projects and temporary mounts. Do not apply its launcher to a joint WSL with an IDE: it completes the distribution after the last agency session. The following checks refer to the old environment and dates, not the new WSL.
 
 This instruction creates a separate WSL 2 distribution designed to run Codex CLI and Claude Code independently `E:`, It does not automatically connect Windows drives, does not run Windows programs, and accesses only one explicitly selected project during the session, while intentionally accessing Node.js/npm and Docker: it can set project dependencies, assemble frontends, and independently run containers and Docker Compose.
@@ -60,17 +62,25 @@ The commands below assume the name of the distribution `AgentLab` and the Linux 
 
 Open PowerShell on behalf of the administrator:
 
+Script file: [WSL-agent-only-legacy.block-001.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-001.ps1).
+
 ```powershell
 wsl --install --no-distribution
 ```
+
+Script file: [WSL-agent-only-legacy.block-002.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-002.ps1).
 
 ```powershell
 wsl --update
 ```
 
+Script file: [WSL-agent-only-legacy.block-003.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-003.ps1).
+
 ```powershell
 wsl --version
 ```
+
+Script file: [WSL-agent-only-legacy.block-004.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-004.ps1).
 
 ```powershell
 wsl --status
@@ -78,15 +88,21 @@ wsl --status
 
 If Windows requests a restart, restart the computer, then perform again:
 
+Script file: [WSL-agent-only-legacy.block-005.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-005.ps1).
+
 ```powershell
 wsl --update
 ```
+
+Script file: [WSL-agent-only-legacy.block-006.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-006.ps1).
 
 ```powershell
 wsl --list --online
 ```
 
 Check the help of the current version:
+
+Script file: [WSL-agent-only-legacy.block-007.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-007.ps1).
 
 ```powershell
 wsl --help
@@ -98,11 +114,15 @@ In the installation certificate, parameters must be present `--location` and, fo
 
 Create a catalogue:
 
+Script file: [WSL-agent-only-legacy.block-008.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-008.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\AgentLab' -Force
 ```
 
 Select the available Ubuntu name from the result `wsl --list --online`. For example, if available `Ubuntu-24.04`:
+
+Script file: [WSL-agent-only-legacy.block-009.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-009.ps1).
 
 ```powershell
 wsl --install -d Ubuntu-24.04 --name AgentLab --location 'E:\WSL\AgentLab'
@@ -110,11 +130,15 @@ wsl --install -d Ubuntu-24.04 --name AgentLab --location 'E:\WSL\AgentLab'
 
 If the current version of the WSL does not `--name`, set up without him:
 
+Script file: [WSL-agent-only-legacy.block-010.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-010.ps1).
+
 ```powershell
 wsl --install -d Ubuntu-24.04 --location 'E:\WSL\AgentLab'
 ```
 
 In this case, replace `AgentLab` to the actual name of:
+
+Script file: [WSL-agent-only-legacy.block-011.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-011.ps1).
 
 ```powershell
 wsl --list --verbose
@@ -130,11 +154,15 @@ The password is needed only at the initial setup stage `sudo` They'll be offline
 
 Check out the WSL version:
 
+Script file: [WSL-agent-only-legacy.block-012.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-012.ps1).
+
 ```powershell
 wsl --list --verbose
 ```
 
 For `AgentLab` columned `VERSION` must have `2`. If that's not true:
+
+Script file: [WSL-agent-only-legacy.block-013.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-013.ps1).
 
 ```powershell
 wsl --set-version AgentLab 2
@@ -154,11 +182,15 @@ System packages through `apt` installed only by the user `root`. The user `engin
 
 If the user's shell is currently open `engineer`, Get out of the WSL first:
 
+Script file: [WSL-agent-only-legacy.block-014.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-014.sh).
+
 ```bash
 exit
 ```
 
 And then, exactly **Windows PowerShell**, and not within the WSL, enter the distribution as `root`:
+
+Script file: [WSL-agent-only-legacy.block-015.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-015.ps1).
 
 ```powershell
 wsl -d AgentLab -u root
@@ -166,9 +198,13 @@ wsl -d AgentLab -u root
 
 Make sure that the current shell is actually running from `root`:
 
+Script file: [WSL-agent-only-legacy.block-016.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-016.sh).
+
 ```bash
 whoami
 ```
+
+Script file: [WSL-agent-only-legacy.block-017.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-017.sh).
 
 ```bash
 id -u
@@ -176,13 +212,19 @@ id -u
 
 The expected outcome is— `root` UID `0`. Only after that do you do:
 
+Script file: [WSL-agent-only-legacy.block-018.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-018.sh).
+
 ```bash
 apt update
 ```
 
+Script file: [WSL-agent-only-legacy.block-019.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-019.sh).
+
 ```bash
 apt full-upgrade
 ```
+
+Script file: [WSL-agent-only-legacy.block-020.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-020.sh).
 
 ```bash
 apt install ca-certificates curl git jq unzip zip build-essential
@@ -190,19 +232,27 @@ apt install ca-certificates curl git jq unzip zip build-essential
 
 For Java projects, for example:
 
+Script file: [WSL-agent-only-legacy.block-021.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-021.sh).
+
 ```bash
 apt install openjdk-21-jdk
 ```
 
 Check:
 
+Script file: [WSL-agent-only-legacy.block-022.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-022.sh).
+
 ```bash
 git --version
 ```
 
+Script file: [WSL-agent-only-legacy.block-023.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-023.sh).
+
 ```bash
 java -version
 ```
+
+Script file: [WSL-agent-only-legacy.block-024.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-024.sh).
 
 ```bash
 curl --version
@@ -212,13 +262,19 @@ curl --version
 
 Docker is installed on the Windows side. In PowerShell, on behalf of the administrator:
 
+Script file: [WSL-agent-only-legacy.block-025.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-025.ps1).
+
 ```powershell
 wsl --update
 ```
 
+Script file: [WSL-agent-only-legacy.block-026.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-026.ps1).
+
 ```powershell
 winget install --exact --id Docker.DockerDesktop
 ```
+
+Script file: [WSL-agent-only-legacy.block-027.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-027.ps1).
 
 ```powershell
 wsl --shutdown
@@ -234,17 +290,23 @@ After installation:
 
 In Windows PowerShell, make sure that `AgentLab` It works like WSL 2:
 
+Script file: [WSL-agent-only-legacy.block-028.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-028.ps1).
+
 ```powershell
 wsl --list --verbose
 ```
 
 After applying the setting, restart the user distribution:
 
+Script file: [WSL-agent-only-legacy.block-029.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-029.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
 
 Then open it up again from `engineer`:
+
+Script file: [WSL-agent-only-legacy.block-030.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-030.ps1).
 
 ```powershell
 wsl -d AgentLab -u engineer
@@ -264,11 +326,15 @@ Mount `/mnt/wsl` regular `rw,relatime`, without `noexec`, Therefore, hardened se
 
 Do not correct the rights of the zero file through `chmod`: There's nothing to do in it anyway. Close Docker Desktop through **Quit Docker Desktop**, Then, in Windows PowerShell, update the app:
 
+Script file: [WSL-agent-only-legacy.block-031.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-031.ps1).
+
 ```powershell
 winget upgrade --exact --id Docker.DockerDesktop
 ```
 
 After the update, stop the WSL completely:
+
+Script file: [WSL-agent-only-legacy.block-032.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-032.ps1).
 
 ```powershell
 wsl --shutdown
@@ -277,6 +343,8 @@ wsl --shutdown
 Run Docker Desktop, wait for Engine running status, re-enable **Settings → Resources → WSL Integration → AgentLab** and press **Apply & Restart**.
 
 Check that the proxy is now non-zero and executable:
+
+Script file: [WSL-agent-only-legacy.block-033.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-033.ps1).
 
 ```powershell
 wsl -d AgentLab -u root -- stat -c "mode=%A size=%s path=%n" /mnt/wsl/docker-desktop/docker-desktop-user-distro
@@ -297,6 +365,8 @@ Docker Desktop can be created by the user `engineer` file `~/.docker/config.json
 Primary `interop=false` Linux process cannot run Windows helper `/usr/bin/docker-credential-desktop.exe`. As a result, even the public `docker pull` or `docker run` fails `exec format error`.
 
 For node without execution `docker login` remove only the property `credsStore`, saving the original file:
+
+Script file: [WSL-agent-only-legacy.block-034.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-034.sh).
 
 ```bash
 sed --in-place=.desktop-exe-backup -e /credsStore/d "$HOME/.docker/config.json"
@@ -321,11 +391,15 @@ External control of Docker images is deferred to a separate stage `AgentLab`, So
 
 Node.js is installed in the user’s home `engineer`, not system directories. First, exit root-shell:
 
+Script file: [WSL-agent-only-legacy.block-035.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-035.sh).
+
 ```bash
 exit
 ```
 
 Then, PowerShell enters as `engineer`:
+
+Script file: [WSL-agent-only-legacy.block-036.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-036.ps1).
 
 ```powershell
 wsl -d AgentLab -u engineer
@@ -333,17 +407,25 @@ wsl -d AgentLab -u engineer
 
 In WSL, perform:
 
+Script file: [WSL-agent-only-legacy.block-037.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-037.sh).
+
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
 ```
+
+Script file: [WSL-agent-only-legacy.block-038.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-038.sh).
 
 ```bash
 source "$HOME/.nvm/nvm.sh"
 ```
 
+Script file: [WSL-agent-only-legacy.block-039.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-039.sh).
+
 ```bash
 nvm install 24
 ```
+
+Script file: [WSL-agent-only-legacy.block-040.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-040.sh).
 
 ```bash
 nvm alias default 24
@@ -355,21 +437,31 @@ nvm alias default 24
 
 Close and reopen the user’s WSL session `engineer`, and then perform:
 
+Script file: [WSL-agent-only-legacy.block-041.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-041.sh).
+
 ```bash
 node --version
 ```
+
+Script file: [WSL-agent-only-legacy.block-042.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-042.sh).
 
 ```bash
 npm --version
 ```
 
+Script file: [WSL-agent-only-legacy.block-043.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-043.sh).
+
 ```bash
 docker --version
 ```
 
+Script file: [WSL-agent-only-legacy.block-044.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-044.sh).
+
 ```bash
 docker compose version
 ```
+
+Script file: [WSL-agent-only-legacy.block-045.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-045.sh).
 
 ```bash
 docker run --rm hello-world
@@ -377,11 +469,15 @@ docker run --rm hello-world
 
 Expected Node.js `v24.x`, working Docker CLI and Compose, as well as the successful launch of the test container `root`:
 
+Script file: [WSL-agent-only-legacy.block-046.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-046.ps1).
+
 ```powershell
 wsl -d AgentLab -u root
 ```
 
 In the future, system packages are installed only manually from Windows:
+
+Script file: [WSL-agent-only-legacy.block-047.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-047.ps1).
 
 ```powershell
 wsl -d AgentLab -u root
@@ -393,11 +489,15 @@ This command is not available to an AI agent because Windows interop will be dis
 
 Continuing to work as `root`, check the user:
 
+Script file: [WSL-agent-only-legacy.block-048.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-048.sh).
+
 ```bash
 id engineer
 ```
 
 Remove him from the administrative group:
+
+Script file: [WSL-agent-only-legacy.block-049.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-049.sh).
 
 ```bash
 gpasswd --delete engineer sudo
@@ -405,15 +505,21 @@ gpasswd --delete engineer sudo
 
 This does not prevent Windows from running a WSL with a specified user, but excludes normal password authentication and the use of a password to enhance rights:
 
+Script file: [WSL-agent-only-legacy.block-050.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-050.sh).
+
 ```bash
 passwd --lock engineer
 ```
 
 Limit the home catalog:
 
+Script file: [WSL-agent-only-legacy.block-051.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-051.sh).
+
 ```bash
 chown -R engineer:engineer /home/engineer
 ```
+
+Script file: [WSL-agent-only-legacy.block-052.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-052.sh).
 
 ```bash
 chmod 700 /home/engineer
@@ -421,19 +527,27 @@ chmod 700 /home/engineer
 
 Create a root directory for dynamic project connection points:
 
+Script file: [WSL-agent-only-legacy.block-053.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-053.sh).
+
 ```bash
 mkdir -p /workspace
 ```
 
+Script file: [WSL-agent-only-legacy.block-054.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-054.sh).
+
 ```bash
 chown root:root /workspace
 ```
+
+Script file: [WSL-agent-only-legacy.block-055.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-055.sh).
 
 ```bash
 chmod 755 /workspace
 ```
 
 Optionally, after full setup, you can remove the package itself `sudo`:
+
+Script file: [WSL-agent-only-legacy.block-056.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-056.sh).
 
 ```bash
 apt purge sudo
@@ -444,6 +558,8 @@ This amplification is not necessary if the user is removed from the group `sudo`
 ## 8. Disable integration with Windows
 
 Staying in root-shell, open the file:
+
+Script file: [WSL-agent-only-legacy.block-057.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-057.sh).
 
 ```bash
 nano /etc/wsl.conf
@@ -468,17 +584,23 @@ Meaning `mountFsTab=false` Important: The agent must not receive the Windows dri
 
 Check what's in `/etc/fstab` There are no Windows disk connections or network resources:
 
+Script file: [WSL-agent-only-legacy.block-058.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-058.sh).
+
 ```bash
 cat /etc/fstab
 ```
 
 Get out of Linux:
 
+Script file: [WSL-agent-only-legacy.block-059.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-059.sh).
+
 ```bash
 exit
 ```
 
 Stop WSL completely:
+
+Script file: [WSL-agent-only-legacy.block-060.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-060.ps1).
 
 ```powershell
 wsl --shutdown
@@ -489,6 +611,8 @@ wsl --shutdown
 File `%UserProfile%\.wslconfig` This applies to all WSL 2 distributions of the current Windows user. If other WSL distributions are used, first evaluate the impact of these settings on them.
 
 Open the file:
+
+Script file: [WSL-agent-only-legacy.block-061.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-061.ps1).
 
 ```powershell
 notepad 'C:\Users\Igor\.wslconfig'
@@ -515,6 +639,8 @@ Assignment of parameters:
 
 After the change:
 
+Script file: [WSL-agent-only-legacy.block-062.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-062.ps1).
+
 ```powershell
 wsl --shutdown
 ```
@@ -525,6 +651,8 @@ If the project needs to view a local web application from a Windows browser, `lo
 
 Log in as a normal user:
 
+Script file: [WSL-agent-only-legacy.block-063.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-063.ps1).
+
 ```powershell
 wsl -d AgentLab -u engineer
 ```
@@ -533,23 +661,33 @@ wsl -d AgentLab -u engineer
 
 Download the official Linux installer, view it and run it from the user `engineer`:
 
+Script file: [WSL-agent-only-legacy.block-064.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-064.sh).
+
 ```bash
 curl -fL https://chatgpt.com/codex/install.sh -o /tmp/install-codex.sh
 ```
+
+Script file: [WSL-agent-only-legacy.block-065.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-065.sh).
 
 ```bash
 less /tmp/install-codex.sh
 ```
 
+Script file: [WSL-agent-only-legacy.block-066.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-066.sh).
+
 ```bash
 sh /tmp/install-codex.sh
 ```
+
+Script file: [WSL-agent-only-legacy.block-067.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-067.sh).
 
 ```bash
 rm /tmp/install-codex.sh
 ```
 
 Check:
+
+Script file: [WSL-agent-only-legacy.block-068.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-068.sh).
 
 ```bash
 codex --version
@@ -559,17 +697,25 @@ codex --version
 
 Also download the official installer Anthropic:
 
+Script file: [WSL-agent-only-legacy.block-069.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-069.sh).
+
 ```bash
 curl -fL https://claude.ai/install.sh -o /tmp/install-claude.sh
 ```
+
+Script file: [WSL-agent-only-legacy.block-070.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-070.sh).
 
 ```bash
 less /tmp/install-claude.sh
 ```
 
+Script file: [WSL-agent-only-legacy.block-071.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-071.sh).
+
 ```bash
 bash /tmp/install-claude.sh
 ```
+
+Script file: [WSL-agent-only-legacy.block-072.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-072.sh).
 
 ```bash
 rm /tmp/install-claude.sh
@@ -577,15 +723,21 @@ rm /tmp/install-claude.sh
 
 Check:
 
+Script file: [WSL-agent-only-legacy.block-073.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-073.sh).
+
 ```bash
 claude --version
 ```
+
+Script file: [WSL-agent-only-legacy.block-074.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-074.sh).
 
 ```bash
 claude doctor
 ```
 
 If the installer has added binaries to `~/.local/bin`, But the current shell doesn't see them yet:
+
+Script file: [WSL-agent-only-legacy.block-075.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-075.sh).
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -599,9 +751,13 @@ Installation is performed without `sudo`: CLIs and their updates should not chan
 
 Run each CLI manually and log in:
 
+Script file: [WSL-agent-only-legacy.block-076.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-076.sh).
+
 ```bash
 codex
 ```
+
+Script file: [WSL-agent-only-legacy.block-077.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-077.sh).
 
 ```bash
 claude
@@ -613,9 +769,13 @@ Do not transfer tokens from Windows through global environment variables, store 
 
 After setting up, exit and stop the distribution:
 
+Script file: [WSL-agent-only-legacy.block-078.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-078.sh).
+
 ```bash
 exit
 ```
+
+Script file: [WSL-agent-only-legacy.block-079.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-079.ps1).
 
 ```powershell
 wsl --terminate AgentLab
@@ -638,11 +798,15 @@ Script below:
 
 Create a catalogue:
 
+Script file: [WSL-agent-only-legacy.block-080.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-080.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\tools' -Force
 ```
 
 Create one inside `AgentLab` It's an empty MCP configuration for Claude `-Mcp` It really didn't pick up MCP from other scopes `engineer`:
+
+Script file: [WSL-agent-only-legacy.block-081.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-081.ps1).
 
 ```powershell
 wsl -d AgentLab -u engineer
@@ -650,27 +814,39 @@ wsl -d AgentLab -u engineer
 
 In Linux, perform:
 
+Script file: [WSL-agent-only-legacy.block-082.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-082.sh).
+
 ```bash
 mkdir -p "$HOME/.config/agent-mcp"
 ```
+
+Script file: [WSL-agent-only-legacy.block-083.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-083.sh).
 
 ```bash
 chmod 700 "$HOME/.config/agent-mcp"
 ```
 
+Script file: [WSL-agent-only-legacy.block-084.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-084.sh).
+
 ```bash
 printf '%s\n' '{"mcpServers":{}}' > "$HOME/.config/agent-mcp/empty.json"
 ```
 
+Script file: [WSL-agent-only-legacy.block-085.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-085.sh).
+
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/empty.json"
 ```
+
+Script file: [WSL-agent-only-legacy.block-086.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-086.sh).
 
 ```bash
 exit
 ```
 
 Create a file `E:\WSL\tools\startAgent.ps1` with the following contents:
+
+Script file: [WSL-agent-only-legacy.block-087.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-087.ps1).
 
 ```powershell
 [CmdletBinding()]
@@ -974,17 +1150,25 @@ Parameters mount:
 
 To launch `startAgent.ps1` from any directory without specifying the full path, add `E:\WSL\tools` customize `PATH`:
 
+Script file: [WSL-agent-only-legacy.block-088.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-088.ps1).
+
 ```powershell
 $toolsPath = 'E:\WSL\tools'
 ```
+
+Script file: [WSL-agent-only-legacy.block-089.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-089.ps1).
 
 ```powershell
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 ```
 
+Script file: [WSL-agent-only-legacy.block-090.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-090.ps1).
+
 ```powershell
 $pathEntries = @($userPath -split ';' | Where-Object { $_ })
 ```
+
+Script file: [WSL-agent-only-legacy.block-091.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-091.ps1).
 
 ```powershell
 
@@ -993,6 +1177,8 @@ if ($toolsPath -notin $pathEntries) {
     [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
 }
 ```
+
+Script file: [WSL-agent-only-legacy.block-092.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-092.ps1).
 
 ```powershell
 
@@ -1009,9 +1195,13 @@ Go to the project directory inside `E:\workspace` By default, the launcher uses 
 
 Codex:
 
+Script file: [WSL-agent-only-legacy.block-093.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-093.ps1).
+
 ```powershell
 cd 'E:\workspace\my project'
 ```
+
+Script file: [WSL-agent-only-legacy.block-094.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-094.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex
@@ -1019,9 +1209,13 @@ startAgent.ps1 -Agent codex
 
 Claude:
 
+Script file: [WSL-agent-only-legacy.block-095.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-095.ps1).
+
 ```powershell
 cd 'E:\workspace\my project'
 ```
+
+Script file: [WSL-agent-only-legacy.block-096.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-096.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude
@@ -1029,11 +1223,15 @@ startAgent.ps1 -Agent claude
 
 Connect Plane to your current Codex session and select workspace:
 
+Script file: [WSL-agent-only-legacy.block-097.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-097.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
 ```
 
 Connect Plane to your current Claude session with another workspace:
+
+Script file: [WSL-agent-only-legacy.block-098.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-098.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug work
@@ -1043,11 +1241,15 @@ startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug work
 
 If necessary, the project can be specified explicitly from any current catalog:
 
+Script file: [WSL-agent-only-legacy.block-099.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-099.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -ProjectPath 'E:\workspace\my project'
 ```
 
 Parameters can be combined:
+
+Script file: [WSL-agent-only-legacy.block-100.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-100.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude -ProjectPath 'E:\workspace\my project' -Mcp plane -PlaneSlug work
@@ -1059,9 +1261,13 @@ You can run sessions for different projects at the same time: each gets its own 
 
 For example, in the first PowerShell window:
 
+Script file: [WSL-agent-only-legacy.block-101.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-101.ps1).
+
 ```powershell
 cd 'E:\workspace\notifyme\_backend'
 ```
+
+Script file: [WSL-agent-only-legacy.block-102.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-102.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex
@@ -1069,9 +1275,13 @@ startAgent.ps1 -Agent codex
 
 At the same time in the second window of PowerShell:
 
+Script file: [WSL-agent-only-legacy.block-103.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-103.ps1).
+
 ```powershell
 cd 'E:\workspace\notifyme\_backend'
 ```
+
+Script file: [WSL-agent-only-legacy.block-104.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-104.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude
@@ -1105,9 +1315,13 @@ Start a regular session through `startAgent.ps1`, then perform the following che
 
 ### Windows drives are not automatically mounted
 
+Script file: [WSL-agent-only-legacy.block-105.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-105.sh).
+
 ```bash
 ls -la /mnt
 ```
+
+Script file: [WSL-agent-only-legacy.block-106.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-106.sh).
 
 ```bash
 findmnt -t drvfs
@@ -1117,13 +1331,19 @@ During the working session `findmnt -t drvfs` It should show the active agents i
 
 ### Windows programs are not running
 
+Script file: [WSL-agent-only-legacy.block-107.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-107.sh).
+
 ```bash
 cmd.exe /c ver
 ```
 
+Script file: [WSL-agent-only-legacy.block-108.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-108.sh).
+
 ```bash
 powershell.exe -NoProfile
 ```
+
+Script file: [WSL-agent-only-legacy.block-109.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-109.sh).
 
 ```bash
 notepad.exe
@@ -1133,6 +1353,8 @@ All commands must be completed as `command not found` Or a similar interop error
 
 ### Windows PATH is not available
 
+Script file: [WSL-agent-only-legacy.block-110.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-110.sh).
+
 ```bash
 printf '%s\n' "$PATH"
 ```
@@ -1141,13 +1363,19 @@ The conclusion should not be `C:\Windows`, `/mnt/c` or other Windows directories
 
 ### There are no administrative rights
 
+Script file: [WSL-agent-only-legacy.block-111.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-111.sh).
+
 ```bash
 id
 ```
 
+Script file: [WSL-agent-only-legacy.block-112.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-112.sh).
+
 ```bash
 groups
 ```
+
+Script file: [WSL-agent-only-legacy.block-113.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-113.sh).
 
 ```bash
 sudo -n true
@@ -1157,9 +1385,13 @@ Groups should not contain `sudo`. The last command must be absent or end in reje
 
 A manual mount attempt by an ordinary user should also result in failure:
 
+Script file: [WSL-agent-only-legacy.block-114.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-114.sh).
+
 ```bash
 mkdir -p /tmp/windows-c
 ```
+
+Script file: [WSL-agent-only-legacy.block-115.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-115.sh).
 
 ```bash
 mount -t drvfs C: /tmp/windows-c
@@ -1170,6 +1402,8 @@ The expected outcome is— `permission denied`, `must be superuser` Or a similar
 ### After the session, the WSL was stopped
 
 After exiting the CLI, execute in Windows:
+
+Script file: [WSL-agent-only-legacy.block-116.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-116.ps1).
 
 ```powershell
 wsl --list --running
@@ -1213,33 +1447,47 @@ If Codex and Claude don't have to read each other's tokens and history, create u
 
 Periodically update WSL from Windows:
 
+Script file: [WSL-agent-only-legacy.block-117.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-117.ps1).
+
 ```powershell
 wsl --update
 ```
 
 Update Ubuntu only in a separate administrative session when agents are not running:
 
+Script file: [WSL-agent-only-legacy.block-118.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-118.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
+
+Script file: [WSL-agent-only-legacy.block-119.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-119.ps1).
 
 ```powershell
 wsl -d AgentLab -u root
 ```
 
+Script file: [WSL-agent-only-legacy.block-120.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-120.sh).
+
 ```bash
 apt update
 ```
 
+Script file: [WSL-agent-only-legacy.block-121.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-121.sh).
+
 ```bash
 apt full-upgrade
 ```
+
+Script file: [WSL-agent-only-legacy.block-122.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-122.sh).
 
 ```bash
 exit
 ```
 
 After maintenance:
+
+Script file: [WSL-agent-only-legacy.block-123.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-123.ps1).
 
 ```powershell
 wsl --terminate AgentLab
@@ -1251,15 +1499,21 @@ Update Codex and Claude with a separate conscious action from the user `engineer
 
 Stop the distribution:
 
+Script file: [WSL-agent-only-legacy.block-124.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-124.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
 
 Export:
 
+Script file: [WSL-agent-only-legacy.block-125.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-125.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\backups' -Force
 ```
+
+Script file: [WSL-agent-only-legacy.block-126.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-126.ps1).
 
 ```powershell
 wsl --export AgentLab 'E:\WSL\backups\AgentLab.tar'
@@ -1275,15 +1529,21 @@ Create an export first if settings or data may be needed.
 
 The command below irrevocably deletes the registration of the distribution and its data:
 
+Script file: [WSL-agent-only-legacy.block-127.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-127.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
+
+Script file: [WSL-agent-only-legacy.block-128.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-128.ps1).
 
 ```powershell
 wsl --unregister AgentLab
 ```
 
 Before `--unregister` Check the exact name again:
+
+Script file: [WSL-agent-only-legacy.block-129.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-129.ps1).
 
 ```powershell
 wsl --list --verbose

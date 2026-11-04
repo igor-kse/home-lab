@@ -1,5 +1,7 @@
 # Первый запуск homeLab: что настроить и почему
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-first-run` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 Актуализировано 29 октября 2026 года по результатам перехода с legacy. Это дополнение к [миграции](../WSL-migration-from-legacy.md) и [README launcher](README.md), а не замена подготовки WSL.
 
 ## Как устроена схема
@@ -23,6 +25,8 @@ Registry принадлежит root, но расположен **не в `/root
 
 Из PowerShell открыть действующий файл:
 
+Файл скрипта: [first-run.block-001.ps1](scripts-first-run/first-run.block-001.ps1).
+
 ```powershell
 wsl -d homeLab -u root -- nano /etc/homelab-launcher/registry.json
 ```
@@ -32,6 +36,8 @@ wsl -d homeLab -u root -- nano /etc/homelab-launcher/registry.json
 ## Установка и обновление
 
 Нужен **PowerShell 7 в Windows**, а Python 3.11+ — **внутри WSL**. Windows PowerShell 5.1 не подходит. В каталоге пакета:
+
+Файл скрипта: [first-run.block-002.ps1](scripts-first-run/first-run.block-002.ps1).
 
 ```powershell
 pwsh
@@ -60,6 +66,8 @@ Helper консервативно блокирует доступные Docker D
 4. Нажать **Apply** / **Apply & Restart**. Перезапуск Docker может прервать работающие контейнеры.
 5. В PowerShell выполнить `wsl --terminate homeLab`. Эта команда завершает все процессы homeLab, включая IDE backend; затем IDE нужно подключить заново. Это разовое применение настроек, не обычное завершение launcher.
 6. Проверить от agent:
+
+Файл скрипта: [first-run.block-003.ps1](scripts-first-run/first-run.block-003.ps1).
 
 ```powershell
 wsl -d homeLab -u agent -- sh -c 'if test -w /mnt/wsl/docker-desktop/shared-sockets/host-services/backend.sock; then echo ACCESSIBLE; else echo BLOCKED; fi'
@@ -131,6 +139,8 @@ wsl -d homeLab -u agent -- curl --noproxy '*' --connect-timeout 2 --max-time 3 -
 
 Для проверки встроенного preflight **без изменения registry, запуска CLI и выдачи прав проектам** выполнить в PowerShell:
 
+Файл скрипта: [first-run.block-004.ps1](scripts-first-run/first-run.block-004.ps1).
+
 ```powershell
 $audit = @'
 import runpy
@@ -155,6 +165,8 @@ wsl -d homeLab -u root -- /usr/bin/python3 -I -c $audit
 Сохранить валидный JSON, включая нужные запятые между полями. При изменении модели доступа (Docker, interop, sudo, группы) вернуть `false` до повторной проверки.
 
 ## Выбор проектов и первый запуск
+
+Файл скрипта: [first-run.block-005.ps1](scripts-first-run/first-run.block-005.ps1).
 
 ```powershell
 startAgent.ps1 -Check

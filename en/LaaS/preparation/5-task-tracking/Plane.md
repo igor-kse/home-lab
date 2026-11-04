@@ -1,5 +1,7 @@
 # Plane Community Edition: Installation and deployment
 
+> PowerShell/Bash blocks below are also saved in the `scripts-Plane` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 ## 1. Objective and outcome chart
 
 This Instruction Deploys Plane Community Edition to Fedora Server `elitebook-server` The official Docker Compose installer.
@@ -124,21 +126,31 @@ First practical regime:
 
 ### 3.1. Check the server
 
+Script file: [Plane.block-001.sh](scripts-Plane/Plane.block-001.sh).
+
 ```bash
 hostnamectl
 ```
+
+Script file: [Plane.block-002.sh](scripts-Plane/Plane.block-002.sh).
 
 ```bash
 timedatectl
 ```
 
+Script file: [Plane.block-003.sh](scripts-Plane/Plane.block-003.sh).
+
 ```bash
 free -h
 ```
 
+Script file: [Plane.block-004.sh](scripts-Plane/Plane.block-004.sh).
+
 ```bash
 df -h / /srv /var/lib/docker
 ```
+
+Script file: [Plane.block-005.sh](scripts-Plane/Plane.block-005.sh).
 
 ```bash
 nproc
@@ -146,17 +158,25 @@ nproc
 
 ### 3.2. Check out Docker
 
+Script file: [Plane.block-006.sh](scripts-Plane/Plane.block-006.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Script file: [Plane.block-007.sh](scripts-Plane/Plane.block-007.sh).
 
 ```bash
 sudo docker version
 ```
 
+Script file: [Plane.block-008.sh](scripts-Plane/Plane.block-008.sh).
+
 ```bash
 sudo docker compose version
 ```
+
+Script file: [Plane.block-009.sh](scripts-Plane/Plane.block-009.sh).
 
 ```bash
 sudo docker info --format '{{.DockerRootDir}}'
@@ -164,9 +184,13 @@ sudo docker info --format '{{.DockerRootDir}}'
 
 ### 3.3. Check LAN IP and ports
 
+Script file: [Plane.block-010.sh](scripts-Plane/Plane.block-010.sh).
+
 ```bash
 ip -brief -4 address
 ```
+
+Script file: [Plane.block-011.sh](scripts-Plane/Plane.block-011.sh).
 
 ```bash
 sudo ss -lntp | grep -E ':(3001|3443)[[:space:]]'
@@ -176,13 +200,19 @@ The last command does not have to find listening processes. If it returns a stri
 
 ### 3.4. Check out the firewalld
 
+Script file: [Plane.block-012.sh](scripts-Plane/Plane.block-012.sh).
+
 ```bash
 sudo systemctl is-active firewalld
 ```
 
+Script file: [Plane.block-013.sh](scripts-Plane/Plane.block-013.sh).
+
 ```bash
 sudo firewall-cmd --get-active-zones
 ```
+
+Script file: [Plane.block-014.sh](scripts-Plane/Plane.block-014.sh).
 
 ```bash
 sudo firewall-cmd --get-zone-of-interface=$(ip route show default | awk '/default/ {print $5; exit}')
@@ -192,9 +222,13 @@ Remember the active LAN zone. The examples below use the zone `home`; If the ser
 
 ### 3.5. Check existing containers
 
+Script file: [Plane.block-015.sh](scripts-Plane/Plane.block-015.sh).
+
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
 ```
+
+Script file: [Plane.block-016.sh](scripts-Plane/Plane.block-016.sh).
 
 ```bash
 sudo docker compose ls
@@ -206,17 +240,23 @@ Plane must not use the names, volumes, or project name of existing GitLab, Forge
 
 Create a separate catalogue:
 
+Script file: [Plane.block-017.sh](scripts-Plane/Plane.block-017.sh).
+
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/plane
 ```
 
 Go to root shell:
 
+Script file: [Plane.block-018.sh](scripts-Plane/Plane.block-018.sh).
+
 ```bash
 sudo -i
 ```
 
 Go to the Plane catalog:
+
+Script file: [Plane.block-019.sh](scripts-Plane/Plane.block-019.sh).
 
 ```bash
 cd /srv/plane
@@ -228,15 +268,21 @@ All subsequent server commands up to `exit` They are made from this root shell.
 
 Download `setup.sh` From the latest stable GitHub release:
 
+Script file: [Plane.block-020.sh](scripts-Plane/Plane.block-020.sh).
+
 ```bash
 curl -fsSL -o setup.sh https://github.com/makeplane/plane/releases/latest/download/setup.sh
 ```
 
 Check that the file is a shell script and is not empty:
 
+Script file: [Plane.block-021.sh](scripts-Plane/Plane.block-021.sh).
+
 ```bash
 file setup.sh
 ```
+
+Script file: [Plane.block-022.sh](scripts-Plane/Plane.block-022.sh).
 
 ```bash
 wc -l setup.sh
@@ -244,11 +290,15 @@ wc -l setup.sh
 
 View the beginning of the downloaded script before launching:
 
+Script file: [Plane.block-023.sh](scripts-Plane/Plane.block-023.sh).
+
 ```bash
 sed -n '1,120p' setup.sh
 ```
 
 Save checksum installed installer:
+
+Script file: [Plane.block-024.sh](scripts-Plane/Plane.block-024.sh).
 
 ```bash
 sha256sum setup.sh
@@ -256,11 +306,15 @@ sha256sum setup.sh
 
 Make the script executable:
 
+Script file: [Plane.block-025.sh](scripts-Plane/Plane.block-025.sh).
+
 ```bash
 chmod 0750 setup.sh
 ```
 
 Current `setup.sh` Trying to re-learn the latest release `api.github.com`. Because of [Open error installer](https://github.com/makeplane/plane/issues/9745) A blank API response doesn't stop the parent script:
+
+Script file: [Plane.block-026.sh](scripts-Plane/Plane.block-026.sh).
 
 ```bash
 grep -nF 'APP_RELEASE=$(checkLatestRelease)' setup.sh
@@ -268,17 +322,23 @@ grep -nF 'APP_RELEASE=$(checkLatestRelease)' setup.sh
 
 Save the original installer and fix the verified release `v1.4.2`:
 
+Script file: [Plane.block-027.sh](scripts-Plane/Plane.block-027.sh).
+
 ```bash
 sed -i.bak 's|APP_RELEASE=$(checkLatestRelease)|APP_RELEASE=v1.4.2|' setup.sh
 ```
 
 Check the replacement:
 
+Script file: [Plane.block-028.sh](scripts-Plane/Plane.block-028.sh).
+
 ```bash
 grep -nF 'APP_RELEASE=v1.4.2' setup.sh
 ```
 
 If the first check did not find a line, do not perform a blind replacement: the installer could be fixed in the new release `APP_RELEASE` and `checkLatestRelease`, Then re-check the script with the official release:
+
+Script file: [Plane.block-029.sh](scripts-Plane/Plane.block-029.sh).
 
 ```bash
 grep -nE 'APP_RELEASE|checkLatestRelease' setup.sh
@@ -287,6 +347,8 @@ grep -nE 'APP_RELEASE|checkLatestRelease' setup.sh
 ## 6. Create a Compose configuration
 
 Start the menu-driven installer:
+
+Script file: [Plane.block-030.sh](scripts-Plane/Plane.block-030.sh).
 
 ```bash
 ./setup.sh
@@ -305,6 +367,8 @@ If the conclusion contains `Failed to check for the latest release`, `selected r
 
 Check the created files:
 
+Script file: [Plane.block-031.sh](scripts-Plane/Plane.block-031.sh).
+
 ```bash
 find /srv/plane/plane-app -maxdepth 1 -type f -printf '%f\n'
 ```
@@ -313,9 +377,13 @@ Expected at least `docker-compose.yaml` and `plane.env`. The exact additional fi
 
 Check the final Compose before launch:
 
+Script file: [Plane.block-032.sh](scripts-Plane/Plane.block-032.sh).
+
 ```bash
 cd /srv/plane/plane-app
 ```
+
+Script file: [Plane.block-033.sh](scripts-Plane/Plane.block-033.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml config --quiet
@@ -324,6 +392,8 @@ docker compose --env-file plane.env -f docker-compose.yaml config --quiet
 ## 7. Set up Plane
 
 Open the environment file:
+
+Script file: [Plane.block-034.sh](scripts-Plane/Plane.block-034.sh).
 
 ```bash
 sudoedit /srv/plane/plane-app/plane.env
@@ -356,11 +426,15 @@ AWS_SECRET_ACCESS_KEY
 
 Restrict access to the configuration:
 
+Script file: [Plane.block-035.sh](scripts-Plane/Plane.block-035.sh).
+
 ```bash
 chmod 0600 /srv/plane/plane-app/plane.env
 ```
 
 Check the absence of unfilled critical secrets without deriving their values:
+
+Script file: [Plane.block-036.sh](scripts-Plane/Plane.block-036.sh).
 
 ```bash
 grep -E '^(SECRET_KEY|LIVE_SERVER_SECRET_KEY|POSTGRES_PASSWORD|RABBITMQ_PASSWORD|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY)=$' /srv/plane/plane-app/plane.env
@@ -370,11 +444,15 @@ The command doesn't have to pull anything.
 
 Check the final Compose again:
 
+Script file: [Plane.block-037.sh](scripts-Plane/Plane.block-037.sh).
+
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml config --quiet
 ```
 
 View the image list without displaying the environment:
+
+Script file: [Plane.block-038.sh](scripts-Plane/Plane.block-038.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml config --images
@@ -384,17 +462,23 @@ docker compose --env-file plane.env -f docker-compose.yaml config --images
 
 Open an HTTP port only in a trusted LAN area `home`:
 
+Script file: [Plane.block-039.sh](scripts-Plane/Plane.block-039.sh).
+
 ```bash
 firewall-cmd --permanent --zone=home --add-port=3001/tcp
 ```
 
 Apply the rules:
 
+Script file: [Plane.block-040.sh](scripts-Plane/Plane.block-040.sh).
+
 ```bash
 firewall-cmd --reload
 ```
 
 Check the rule:
+
+Script file: [Plane.block-041.sh](scripts-Plane/Plane.block-041.sh).
 
 ```bash
 firewall-cmd --zone=home --query-port=3001/tcp
@@ -406,11 +490,15 @@ port `3443` If the active LAN zone is called otherwise, do not create a new zone
 
 Back to the installer directory:
 
+Script file: [Plane.block-042.sh](scripts-Plane/Plane.block-042.sh).
+
 ```bash
 cd /srv/plane
 ```
 
 Run the menu:
+
+Script file: [Plane.block-043.sh](scripts-Plane/Plane.block-043.sh).
 
 ```bash
 ./setup.sh
@@ -420,9 +508,13 @@ Choose `2) Start`. The first run uploads multiple images and performs migrations
 
 Check the stack:
 
+Script file: [Plane.block-044.sh](scripts-Plane/Plane.block-044.sh).
+
 ```bash
 cd /srv/plane/plane-app
 ```
+
+Script file: [Plane.block-045.sh](scripts-Plane/Plane.block-045.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml ps -a
@@ -430,11 +522,15 @@ docker compose --env-file plane.env -f docker-compose.yaml ps -a
 
 Check the migrator logs:
 
+Script file: [Plane.block-046.sh](scripts-Plane/Plane.block-046.sh).
+
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml logs --tail=200 migrator
 ```
 
 Check the API logs:
+
+Script file: [Plane.block-047.sh](scripts-Plane/Plane.block-047.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml logs --tail=200 api
@@ -442,11 +538,15 @@ docker compose --env-file plane.env -f docker-compose.yaml logs --tail=200 api
 
 Check the publication of the port:
 
+Script file: [Plane.block-048.sh](scripts-Plane/Plane.block-048.sh).
+
 ```bash
 ss -lntp | grep -E ':3001[[:space:]]'
 ```
 
 Check HTTP locally on the server:
+
+Script file: [Plane.block-049.sh](scripts-Plane/Plane.block-049.sh).
 
 ```bash
 curl -I http://127.0.0.1:3001
@@ -454,11 +554,15 @@ curl -I http://127.0.0.1:3001
 
 Verify HTTP via LAN IP:
 
+Script file: [Plane.block-050.sh](scripts-Plane/Plane.block-050.sh).
+
 ```bash
 curl -I http://192.168.100.220:3001
 ```
 
 Get out of the root shell:
+
+Script file: [Plane.block-051.sh](scripts-Plane/Plane.block-051.sh).
 
 ```bash
 exit
@@ -467,6 +571,8 @@ exit
 ## 10. Check from the workstation
 
 On Windows, open PowerShell and check for TCP:
+
+Script file: [Plane.block-052.ps1](scripts-Plane/Plane.block-052.ps1).
 
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 3001
@@ -506,13 +612,19 @@ Installation and initial setup of Plane is completed. Creating a separate token,
 
 ### 12.1. See the condition
 
+Script file: [Plane.block-053.sh](scripts-Plane/Plane.block-053.sh).
+
 ```bash
 sudo -i
 ```
 
+Script file: [Plane.block-054.sh](scripts-Plane/Plane.block-054.sh).
+
 ```bash
 cd /srv/plane/plane-app
 ```
+
+Script file: [Plane.block-055.sh](scripts-Plane/Plane.block-055.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml ps
@@ -520,9 +632,13 @@ docker compose --env-file plane.env -f docker-compose.yaml ps
 
 ### 12.2. View logs through installer
 
+Script file: [Plane.block-056.sh](scripts-Plane/Plane.block-056.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Script file: [Plane.block-057.sh](scripts-Plane/Plane.block-057.sh).
 
 ```bash
 ./setup.sh
@@ -532,9 +648,13 @@ Choose `6) View Logs` You can log out of the follow mode through `Ctrl+C`.
 
 ### 12.3. Restart the entire stack
 
+Script file: [Plane.block-058.sh](scripts-Plane/Plane.block-058.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Script file: [Plane.block-059.sh](scripts-Plane/Plane.block-059.sh).
 
 ```bash
 ./setup.sh
@@ -544,9 +664,13 @@ Choose `4) Restart`.
 
 ### 12.4. Stop the whole stack
 
+Script file: [Plane.block-060.sh](scripts-Plane/Plane.block-060.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Script file: [Plane.block-061.sh](scripts-Plane/Plane.block-061.sh).
 
 ```bash
 ./setup.sh
@@ -560,15 +684,21 @@ Choose `3) Stop`.
 
 Go to installer directory:
 
+Script file: [Plane.block-062.sh](scripts-Plane/Plane.block-062.sh).
+
 ```bash
 sudo -i
 ```
+
+Script file: [Plane.block-063.sh](scripts-Plane/Plane.block-063.sh).
 
 ```bash
 cd /srv/plane
 ```
 
 Run the menu:
+
+Script file: [Plane.block-064.sh](scripts-Plane/Plane.block-064.sh).
 
 ```bash
 ./setup.sh
@@ -578,11 +708,15 @@ Choose `7) Backup Data`. Backup includes PostgreSQL, Valkey/RabbitMQ data depend
 
 Find the latest backup:
 
+Script file: [Plane.block-065.sh](scripts-Plane/Plane.block-065.sh).
+
 ```bash
 find /srv/plane/plane-app/backup -mindepth 1 -maxdepth 2 -type f -printf '%TY-%Tm-%Td %TH:%TM %p\n' | sort
 ```
 
 Check the dimensions:
+
+Script file: [Plane.block-066.sh](scripts-Plane/Plane.block-066.sh).
 
 ```bash
 du -sh /srv/plane/plane-app/backup/*
@@ -608,13 +742,19 @@ Before updating, create a backup for the previous section.
 
 Download the new installer:
 
+Script file: [Plane.block-067.sh](scripts-Plane/Plane.block-067.sh).
+
 ```bash
 sudo -i
 ```
 
+Script file: [Plane.block-068.sh](scripts-Plane/Plane.block-068.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Script file: [Plane.block-069.sh](scripts-Plane/Plane.block-069.sh).
 
 ```bash
 curl -fsSL -o setup.sh.new https://github.com/makeplane/plane/releases/latest/download/setup.sh
@@ -622,11 +762,15 @@ curl -fsSL -o setup.sh.new https://github.com/makeplane/plane/releases/latest/do
 
 Check the start of the new installer:
 
+Script file: [Plane.block-070.sh](scripts-Plane/Plane.block-070.sh).
+
 ```bash
 sed -n '1,120p' setup.sh.new
 ```
 
 Replace installer after checking:
+
+Script file: [Plane.block-071.sh](scripts-Plane/Plane.block-071.sh).
 
 ```bash
 mv setup.sh.new setup.sh
@@ -634,11 +778,15 @@ mv setup.sh.new setup.sh
 
 Restore executable bit:
 
+Script file: [Plane.block-072.sh](scripts-Plane/Plane.block-072.sh).
+
 ```bash
 chmod 0750 setup.sh
 ```
 
 Run the menu:
+
+Script file: [Plane.block-073.sh](scripts-Plane/Plane.block-073.sh).
 
 ```bash
 ./setup.sh
@@ -650,17 +798,25 @@ Choose `5) Upgrade`. After completion, compare `variables-upgrade.env` on `plane
 
 ### 15.1. Containers don't start
 
+Script file: [Plane.block-074.sh](scripts-Plane/Plane.block-074.sh).
+
 ```bash
 sudo -i
 ```
+
+Script file: [Plane.block-075.sh](scripts-Plane/Plane.block-075.sh).
 
 ```bash
 cd /srv/plane/plane-app
 ```
 
+Script file: [Plane.block-076.sh](scripts-Plane/Plane.block-076.sh).
+
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml ps -a
 ```
+
+Script file: [Plane.block-077.sh](scripts-Plane/Plane.block-077.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml logs --tail=300
@@ -671,6 +827,8 @@ Look for the first migrator, PostgreSQL, RabbitMQ, or MinIO error, not just the 
 ### 15.2. Web UI opens with incorrect redirects
 
 Check the values without inferring secrets:
+
+Script file: [Plane.block-078.sh](scripts-Plane/Plane.block-078.sh).
 
 ```bash
 grep -E '^(APP_DOMAIN|LISTEN_HTTP_PORT|LISTEN_HTTPS_PORT|WEB_URL|CORS_ALLOWED_ORIGINS|DEBUG)=' plane.env
@@ -693,9 +851,13 @@ This does not mean a lack of support `x86_64`: the installer did not receive the
 
 ### 15.4. Port is busy
 
+Script file: [Plane.block-079.sh](scripts-Plane/Plane.block-079.sh).
+
 ```bash
 sudo ss -lntp | grep -E ':(3001|3443)[[:space:]]'
 ```
+
+Script file: [Plane.block-080.sh](scripts-Plane/Plane.block-080.sh).
 
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'

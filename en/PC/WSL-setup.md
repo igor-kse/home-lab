@@ -1,5 +1,7 @@
 # WSL for agents and development
 
+> PowerShell/Bash blocks below are also saved in the `scripts-WSL-setup` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 Updated: October 29, 2026. This describes the intended setup. Actual migration results, remaining steps, and troubleshooting are covered in [your first homeLab session](launcher/first-run.md). A successful helper check does not verify the complete IDE, CLI, Plane, or Testcontainers workflow.
 
 The basic arrangement is to clone projects from the local GitLab into WSL 2's Linux filesystem. Git, the JDK, builds, and IDE integration run as engineer; agents run as a separate agent user directly in selected working projects under /builds/workspace. IntelliJ IDEA runs on Windows and opens the WSL project. Exiting an agent no longer terminates the distribution.
@@ -31,6 +33,8 @@ Do not grant the agent access to a privileged Docker daemon. If Docker Desktop i
 
 In Windows PowerShell:
 
+Script file: [WSL-setup.block-001.ps1](scripts-WSL-setup/WSL-setup.block-001.ps1).
+
 ```powershell
 wsl --version
 wsl --list --verbose
@@ -39,12 +43,16 @@ wsl -d homeLab -u engineer -- id
 
 Select the newly created WSL distribution; its version must be `2`. Skip installation if it already exists. Before installing a new one, inspect available distributions and the options supported by your WSL installation:
 
+Script file: [WSL-setup.block-002.ps1](scripts-WSL-setup/WSL-setup.block-002.ps1).
+
 ```powershell
 wsl --list --online
 wsl --help
 ```
 
 Example, if Ubuntu-24.04 is available and `--name` / `--location` are supported:
+
+Script file: [WSL-setup.block-003.ps1](scripts-WSL-setup/WSL-setup.block-003.ps1).
 
 ```powershell
 wsl --install -d Ubuntu-24.04 --name homeLab --location 'E:\WSL\homeLab'
@@ -56,11 +64,15 @@ Create `engineer` on the first launch. Do not install over an existing distribut
 
 In Windows PowerShell:
 
+Script file: [WSL-setup.block-004.ps1](scripts-WSL-setup/WSL-setup.block-004.ps1).
+
 ```powershell
 wsl -d homeLab -u root
 ```
 
 In the Linux root shell:
+
+Script file: [WSL-setup.block-005.sh](scripts-WSL-setup/WSL-setup.block-005.sh).
 
 ```bash
 whoami
@@ -73,11 +85,15 @@ JDK 21 is an example for projects that require it. If a project needs another ve
 
 If `engineer` belongs to sudo, remove it from that group:
 
+Script file: [WSL-setup.block-006.sh](scripts-WSL-setup/WSL-setup.block-006.sh).
+
 ```bash
 gpasswd --delete engineer sudo
 ```
 
 Entering WSL from Windows does not require a Linux password. If you do not plan to use password-based Linux authentication, you can retain the previous restriction:
+
+Script file: [WSL-setup.block-007.sh](scripts-WSL-setup/WSL-setup.block-007.sh).
 
 ```bash
 passwd --lock engineer
@@ -86,6 +102,8 @@ exit
 ```
 
 Create a separate user after confirming that `agent` is not already used by another account. From a root shell:
+
+Script file: [WSL-setup.block-008.sh](scripts-WSL-setup/WSL-setup.block-008.sh).
 
 ```bash
 adduser --disabled-password --gecos "" agent
@@ -135,6 +153,8 @@ Merge this fragment into the existing file; do not replace the whole file. Do no
 
 Apply changes only after saving files, stopping builds, and finishing active agent/IDE work. To restart one distribution:
 
+Script file: [WSL-setup.block-009.ps1](scripts-WSL-setup/WSL-setup.block-009.ps1).
+
 ```powershell
 wsl --terminate homeLab
 ```
@@ -147,11 +167,15 @@ If the IDE or a plugin requires Windows interop, inspect its logs and the specif
 
 In PowerShell:
 
+Script file: [WSL-setup.block-010.ps1](scripts-WSL-setup/WSL-setup.block-010.ps1).
+
 ```powershell
 wsl -d homeLab -u engineer
 ```
 
 In Linux:
+
+Script file: [WSL-setup.block-011.sh](scripts-WSL-setup/WSL-setup.block-011.sh).
 
 ```bash
 test -d /builds/workspace
@@ -161,6 +185,8 @@ cd /builds/workspace
 From WSL, check DNS and connectivity to the actual GitLab address. Successful Windows access does not prove Linux access. For HTTPS with an internal CA, install the trusted CA in Linux; do not disable `sslVerify`. For SSH, create a separate key for this environment, add the public key to GitLab, and verify the server fingerprint through a trusted source. Do not transfer all Windows keys into WSL.
 
 Copy the Clone URL from GitLab. For example, replacing this address with the actual one:
+
+Script file: [WSL-setup.block-012.sh](scripts-WSL-setup/WSL-setup.block-012.sh).
 
 ```bash
 git clone git@gitlab.example:group/project.git
@@ -205,6 +231,8 @@ In the checked configuration, homeLab integration was disabled and preflight the
 Do not install a second Docker Engine through apt merely because the `docker` command is missing.
 
 As `engineer`:
+
+Script file: [WSL-setup.block-013.sh](scripts-WSL-setup/WSL-setup.block-013.sh).
 
 ```bash
 docker version
@@ -304,6 +332,8 @@ GitLab stores only pushed Git data. Also preserve /builds/workspace working file
 
 After saving work and closing IDE/agent sessions, run in PowerShell:
 
+Script file: [WSL-setup.block-014.ps1](scripts-WSL-setup/WSL-setup.block-014.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\backups' -Force
 $backupPath = 'E:\WSL\backups\homeLab-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.tar'
@@ -314,6 +344,8 @@ wsl --export homeLab $backupPath
 Check the exit code and file existence. Copy it to independent media or backup storage: keeping it on the same E: drive does not protect against drive failure. Do not manually copy a live VHDX.
 
 Test restoration using an UNUSED name and a new directory:
+
+Script file: [WSL-setup.block-015.ps1](scripts-WSL-setup/WSL-setup.block-015.ps1).
 
 ```powershell
 wsl --import homeLab-RestoreCheck 'E:\WSL\homeLab-RestoreCheck' $backupPath --version 2

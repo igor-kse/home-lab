@@ -1,5 +1,7 @@
 # Metrics Automation Plan
 
+> PowerShell/Bash blocks below are also saved in the `scripts-Automation Plan` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 Purpose: Automatically save raw snapshots of the server state to a separate folder that can be synchronized with the repository and later used for graphs, normalization, and monthly reports.
 
 ## 1. The basic idea
@@ -71,9 +73,13 @@ Folder:
 
 commands:
 
+Script file: [Automation Plan.block-001.sh](scripts-Automation%20Plan/Automation%20Plan.block-001.sh).
+
 ```bash
 smartctl -a /dev/nvme0
 ```
+
+Script file: [Automation Plan.block-002.sh](scripts-Automation%20Plan/Automation%20Plan.block-002.sh).
 
 ```bash
 nvme smart-log /dev/nvme0
@@ -96,13 +102,19 @@ Folder:
 
 commands:
 
+Script file: [Automation Plan.block-003.sh](scripts-Automation%20Plan/Automation%20Plan.block-003.sh).
+
 ```bash
 df -h
 ```
 
+Script file: [Automation Plan.block-004.sh](scripts-Automation%20Plan/Automation%20Plan.block-004.sh).
+
 ```bash
 df -B1
 ```
+
+Script file: [Automation Plan.block-005.sh](scripts-Automation%20Plan/Automation%20Plan.block-005.sh).
 
 ```bash
 du -sh /srv/*
@@ -126,29 +138,43 @@ Folder:
 
 commands:
 
+Script file: [Automation Plan.block-006.sh](scripts-Automation%20Plan/Automation%20Plan.block-006.sh).
+
 ```bash
 docker system df
 ```
+
+Script file: [Automation Plan.block-007.sh](scripts-Automation%20Plan/Automation%20Plan.block-007.sh).
 
 ```bash
 docker images
 ```
 
+Script file: [Automation Plan.block-008.sh](scripts-Automation%20Plan/Automation%20Plan.block-008.sh).
+
 ```bash
 docker ps -a
 ```
+
+Script file: [Automation Plan.block-009.sh](scripts-Automation%20Plan/Automation%20Plan.block-009.sh).
 
 ```bash
 docker volume ls
 ```
 
+Script file: [Automation Plan.block-010.sh](scripts-Automation%20Plan/Automation%20Plan.block-010.sh).
+
 ```bash
 docker images --format '{{json .}}'
 ```
 
+Script file: [Automation Plan.block-011.sh](scripts-Automation%20Plan/Automation%20Plan.block-011.sh).
+
 ```bash
 docker ps -a --format '{{json .}}'
 ```
+
+Script file: [Automation Plan.block-012.sh](scripts-Automation%20Plan/Automation%20Plan.block-012.sh).
 
 ```bash
 docker volume ls --format '{{json .}}'
@@ -178,6 +204,8 @@ Folder:
 
 command:
 
+Script file: [Automation Plan.block-013.sh](scripts-Automation%20Plan/Automation%20Plan.block-013.sh).
+
 ```bash
 systemctl --failed
 ```
@@ -197,6 +225,8 @@ Folder:
 ```
 
 command:
+
+Script file: [Automation Plan.block-014.sh](scripts-Automation%20Plan/Automation%20Plan.block-014.sh).
 
 ```bash
 journalctl --disk-usage
@@ -218,21 +248,31 @@ Folder:
 
 commands:
 
+Script file: [Automation Plan.block-015.sh](scripts-Automation%20Plan/Automation%20Plan.block-015.sh).
+
 ```bash
 uptime
 ```
+
+Script file: [Automation Plan.block-016.sh](scripts-Automation%20Plan/Automation%20Plan.block-016.sh).
 
 ```bash
 free -h
 ```
 
+Script file: [Automation Plan.block-017.sh](scripts-Automation%20Plan/Automation%20Plan.block-017.sh).
+
 ```bash
 hostnamectl
 ```
 
+Script file: [Automation Plan.block-018.sh](scripts-Automation%20Plan/Automation%20Plan.block-018.sh).
+
 ```bash
 timedatectl
 ```
+
+Script file: [Automation Plan.block-019.sh](scripts-Automation%20Plan/Automation%20Plan.block-019.sh).
 
 ```bash
 uname -r
@@ -262,6 +302,8 @@ Folder:
 
 command:
 
+Script file: [Automation Plan.block-020.sh](scripts-Automation%20Plan/Automation%20Plan.block-020.sh).
+
 ```bash
 journalctl -p warning..alert --since "30 days ago"
 ```
@@ -282,6 +324,8 @@ Folder:
 
 command:
 
+Script file: [Automation Plan.block-021.sh](scripts-Automation%20Plan/Automation%20Plan.block-021.sh).
+
 ```bash
 docker system df -v
 ```
@@ -301,6 +345,8 @@ Folder:
 ```
 
 command:
+
+Script file: [Automation Plan.block-022.sh](scripts-Automation%20Plan/Automation%20Plan.block-022.sh).
 
 ```bash
 dnf check-update
@@ -324,13 +370,19 @@ Folder:
 
 commands:
 
+Script file: [Automation Plan.block-023.sh](scripts-Automation%20Plan/Automation%20Plan.block-023.sh).
+
 ```bash
 du -sh /srv/jenkins
 ```
 
+Script file: [Automation Plan.block-024.sh](scripts-Automation%20Plan/Automation%20Plan.block-024.sh).
+
 ```bash
 du -sh /srv/jenkins/jobs 2>/dev/null
 ```
+
+Script file: [Automation Plan.block-025.sh](scripts-Automation%20Plan/Automation%20Plan.block-025.sh).
 
 ```bash
 du -sh /srv/jenkins/workspace 2>/dev/null
@@ -355,6 +407,8 @@ Folder:
 ```
 
 commands:
+
+Script file: [Automation Plan.block-026.sh](scripts-Automation%20Plan/Automation%20Plan.block-026.sh).
 
 ```bash
 du -sh /srv/postgres-main

@@ -1,5 +1,7 @@
 # Архив: Hardened WSL-нода для Codex CLI и Claude Code
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-WSL-agent-only-legacy` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 > Архивировано 28 октября 2026 года. Актуальная инструкция: [WSL для агентов и разработки](WSL-setup.md). Ниже сохранена прежняя схема с Windows-проектами и временными mounts. Не применять её launcher к совместной WSL с IDE: он завершает дистрибутив после последней агентской сессии. Указанные ниже результаты проверок относятся к старой среде и датам, а не к новой WSL.
 
 Эта инструкция создаёт отдельный WSL 2-дистрибутив, предназначенный для самостоятельной работы Codex CLI и Claude Code. Дистрибутив хранится на диске `E:`, не подключает Windows-диски автоматически, не запускает Windows-программы и получает доступ только к одному явно выбранному проекту на время сессии. При этом агенту намеренно доступны Node.js/npm и Docker: он может устанавливать зависимости проекта, собирать frontend и самостоятельно запускать контейнеры и Docker Compose.
@@ -60,17 +62,25 @@ Windows
 
 Открыть PowerShell от имени администратора:
 
+Файл скрипта: [WSL-agent-only-legacy.block-001.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-001.ps1).
+
 ```powershell
 wsl --install --no-distribution
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-002.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-002.ps1).
 
 ```powershell
 wsl --update
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-003.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-003.ps1).
+
 ```powershell
 wsl --version
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-004.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-004.ps1).
 
 ```powershell
 wsl --status
@@ -78,15 +88,21 @@ wsl --status
 
 Если Windows запросит перезагрузку, перезагрузить компьютер, затем снова выполнить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-005.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-005.ps1).
+
 ```powershell
 wsl --update
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-006.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-006.ps1).
 
 ```powershell
 wsl --list --online
 ```
 
 Проверить справку текущей версии:
+
+Файл скрипта: [WSL-agent-only-legacy.block-007.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-007.ps1).
 
 ```powershell
 wsl --help
@@ -98,11 +114,15 @@ wsl --help
 
 Создать каталог:
 
+Файл скрипта: [WSL-agent-only-legacy.block-008.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-008.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\AgentLab' -Force
 ```
 
 Выбрать доступное имя Ubuntu из результата `wsl --list --online`. Например, если доступно `Ubuntu-24.04`:
+
+Файл скрипта: [WSL-agent-only-legacy.block-009.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-009.ps1).
 
 ```powershell
 wsl --install -d Ubuntu-24.04 --name AgentLab --location 'E:\WSL\AgentLab'
@@ -110,11 +130,15 @@ wsl --install -d Ubuntu-24.04 --name AgentLab --location 'E:\WSL\AgentLab'
 
 Если текущая версия WSL не принимает `--name`, установить без него:
 
+Файл скрипта: [WSL-agent-only-legacy.block-010.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-010.ps1).
+
 ```powershell
 wsl --install -d Ubuntu-24.04 --location 'E:\WSL\AgentLab'
 ```
 
 В этом случае далее заменить `AgentLab` на фактическое имя из:
+
+Файл скрипта: [WSL-agent-only-legacy.block-011.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-011.ps1).
 
 ```powershell
 wsl --list --verbose
@@ -130,11 +154,15 @@ username: engineer
 
 Проверить версию WSL:
 
+Файл скрипта: [WSL-agent-only-legacy.block-012.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-012.ps1).
+
 ```powershell
 wsl --list --verbose
 ```
 
 Для `AgentLab` в колонке `VERSION` должно быть `2`. Если это не так:
+
+Файл скрипта: [WSL-agent-only-legacy.block-013.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-013.ps1).
 
 ```powershell
 wsl --set-version AgentLab 2
@@ -154,11 +182,15 @@ wsl --set-version AgentLab 2
 
 Если сейчас открыт shell пользователя `engineer`, сначала выйти из WSL:
 
+Файл скрипта: [WSL-agent-only-legacy.block-014.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-014.sh).
+
 ```bash
 exit
 ```
 
 Затем именно в **Windows PowerShell**, а не внутри WSL, войти в дистрибутив как `root`:
+
+Файл скрипта: [WSL-agent-only-legacy.block-015.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-015.ps1).
 
 ```powershell
 wsl -d AgentLab -u root
@@ -166,9 +198,13 @@ wsl -d AgentLab -u root
 
 Убедиться, что текущий shell действительно запущен от `root`:
 
+Файл скрипта: [WSL-agent-only-legacy.block-016.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-016.sh).
+
 ```bash
 whoami
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-017.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-017.sh).
 
 ```bash
 id -u
@@ -176,13 +212,19 @@ id -u
 
 Ожидаемый результат — `root` и UID `0`. Только после этого выполнить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-018.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-018.sh).
+
 ```bash
 apt update
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-019.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-019.sh).
+
 ```bash
 apt full-upgrade
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-020.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-020.sh).
 
 ```bash
 apt install ca-certificates curl git jq unzip zip build-essential
@@ -190,19 +232,27 @@ apt install ca-certificates curl git jq unzip zip build-essential
 
 Для Java-проектов, например:
 
+Файл скрипта: [WSL-agent-only-legacy.block-021.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-021.sh).
+
 ```bash
 apt install openjdk-21-jdk
 ```
 
 Проверить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-022.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-022.sh).
+
 ```bash
 git --version
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-023.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-023.sh).
+
 ```bash
 java -version
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-024.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-024.sh).
 
 ```bash
 curl --version
@@ -212,13 +262,19 @@ curl --version
 
 Docker устанавливается на стороне Windows. В PowerShell от имени администратора:
 
+Файл скрипта: [WSL-agent-only-legacy.block-025.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-025.ps1).
+
 ```powershell
 wsl --update
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-026.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-026.ps1).
+
 ```powershell
 winget install --exact --id Docker.DockerDesktop
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-027.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-027.ps1).
 
 ```powershell
 wsl --shutdown
@@ -234,17 +290,23 @@ wsl --shutdown
 
 В Windows PowerShell убедиться, что `AgentLab` работает как WSL 2:
 
+Файл скрипта: [WSL-agent-only-legacy.block-028.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-028.ps1).
+
 ```powershell
 wsl --list --verbose
 ```
 
 После применения настройки перезапустить пользовательский дистрибутив:
 
+Файл скрипта: [WSL-agent-only-legacy.block-029.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-029.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
 
 Затем снова открыть его от `engineer`:
+
+Файл скрипта: [WSL-agent-only-legacy.block-030.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-030.ps1).
 
 ```powershell
 wsl -d AgentLab -u engineer
@@ -264,11 +326,15 @@ Mount `/mnt/wsl` имеет обычные `rw,relatime`, без `noexec`, по�
 
 Не исправлять права нулевого файла через `chmod`: исполнять в нём всё равно нечего. Закрыть Docker Desktop через **Quit Docker Desktop**, затем в Windows PowerShell обновить приложение:
 
+Файл скрипта: [WSL-agent-only-legacy.block-031.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-031.ps1).
+
 ```powershell
 winget upgrade --exact --id Docker.DockerDesktop
 ```
 
 После обновления полностью остановить WSL:
+
+Файл скрипта: [WSL-agent-only-legacy.block-032.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-032.ps1).
 
 ```powershell
 wsl --shutdown
@@ -277,6 +343,8 @@ wsl --shutdown
 Запустить Docker Desktop, дождаться состояния Engine running, повторно включить **Settings → Resources → WSL Integration → AgentLab** и нажать **Apply & Restart**.
 
 Проверить, что proxy теперь ненулевой и исполняемый:
+
+Файл скрипта: [WSL-agent-only-legacy.block-033.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-033.ps1).
 
 ```powershell
 wsl -d AgentLab -u root -- stat -c "mode=%A size=%s path=%n" /mnt/wsl/docker-desktop/docker-desktop-user-distro
@@ -297,6 +365,8 @@ Docker Desktop может создать для пользователя `engine
 При `interop=false` Linux-процесс не может запускать Windows helper `/usr/bin/docker-credential-desktop.exe`. В результате даже публичный `docker pull` или `docker run` завершается ошибкой `exec format error`.
 
 Для ноды без выполненного `docker login` удалить только свойство `credsStore`, сохранив исходный файл:
+
+Файл скрипта: [WSL-agent-only-legacy.block-034.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-034.sh).
 
 ```bash
 sed --in-place=.desktop-exe-backup -e /credsStore/d "$HOME/.docker/config.json"
@@ -321,11 +391,15 @@ sed --in-place=.desktop-exe-backup -e /credsStore/d "$HOME/.docker/config.json"
 
 Node.js устанавливается в home пользователя `engineer`, а не в системные каталоги. Сначала выйти из root-shell:
 
+Файл скрипта: [WSL-agent-only-legacy.block-035.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-035.sh).
+
 ```bash
 exit
 ```
 
 Затем в PowerShell войти как `engineer`:
+
+Файл скрипта: [WSL-agent-only-legacy.block-036.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-036.ps1).
 
 ```powershell
 wsl -d AgentLab -u engineer
@@ -333,17 +407,25 @@ wsl -d AgentLab -u engineer
 
 В WSL выполнить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-037.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-037.sh).
+
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-038.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-038.sh).
 
 ```bash
 source "$HOME/.nvm/nvm.sh"
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-039.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-039.sh).
+
 ```bash
 nvm install 24
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-040.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-040.sh).
 
 ```bash
 nvm alias default 24
@@ -355,21 +437,31 @@ nvm alias default 24
 
 Закрыть и снова открыть WSL-сессию пользователя `engineer`, затем выполнить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-041.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-041.sh).
+
 ```bash
 node --version
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-042.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-042.sh).
 
 ```bash
 npm --version
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-043.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-043.sh).
+
 ```bash
 docker --version
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-044.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-044.sh).
+
 ```bash
 docker compose version
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-045.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-045.sh).
 
 ```bash
 docker run --rm hello-world
@@ -377,11 +469,15 @@ docker run --rm hello-world
 
 Ожидается Node.js `v24.x`, рабочие Docker CLI и Compose, а также успешный запуск тестового контейнера. Для продолжения первоначальной настройки снова войти как `root`:
 
+Файл скрипта: [WSL-agent-only-legacy.block-046.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-046.ps1).
+
 ```powershell
 wsl -d AgentLab -u root
 ```
 
 В дальнейшем системные пакеты устанавливаются только вручную из Windows:
+
+Файл скрипта: [WSL-agent-only-legacy.block-047.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-047.ps1).
 
 ```powershell
 wsl -d AgentLab -u root
@@ -393,11 +489,15 @@ AI-агенту такая команда недоступна, потому ч�
 
 Продолжая работать как `root`, проверить пользователя:
 
+Файл скрипта: [WSL-agent-only-legacy.block-048.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-048.sh).
+
 ```bash
 id engineer
 ```
 
 Удалить его из административной группы:
+
+Файл скрипта: [WSL-agent-only-legacy.block-049.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-049.sh).
 
 ```bash
 gpasswd --delete engineer sudo
@@ -405,15 +505,21 @@ gpasswd --delete engineer sudo
 
 Заблокировать пароль. Это не мешает Windows запускать WSL с указанным пользователем, но исключает обычную парольную аутентификацию и использование пароля для повышения прав:
 
+Файл скрипта: [WSL-agent-only-legacy.block-050.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-050.sh).
+
 ```bash
 passwd --lock engineer
 ```
 
 Ограничить домашний каталог:
 
+Файл скрипта: [WSL-agent-only-legacy.block-051.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-051.sh).
+
 ```bash
 chown -R engineer:engineer /home/engineer
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-052.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-052.sh).
 
 ```bash
 chmod 700 /home/engineer
@@ -421,19 +527,27 @@ chmod 700 /home/engineer
 
 Создать корневой каталог для динамических точек подключения проектов:
 
+Файл скрипта: [WSL-agent-only-legacy.block-053.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-053.sh).
+
 ```bash
 mkdir -p /workspace
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-054.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-054.sh).
+
 ```bash
 chown root:root /workspace
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-055.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-055.sh).
 
 ```bash
 chmod 755 /workspace
 ```
 
 Опционально после полной настройки можно удалить сам пакет `sudo`:
+
+Файл скрипта: [WSL-agent-only-legacy.block-056.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-056.sh).
 
 ```bash
 apt purge sudo
@@ -444,6 +558,8 @@ apt purge sudo
 ## 8. Отключить интеграцию с Windows
 
 Оставаясь в root-shell, открыть файл:
+
+Файл скрипта: [WSL-agent-only-legacy.block-057.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-057.sh).
 
 ```bash
 nano /etc/wsl.conf
@@ -468,17 +584,23 @@ default=engineer
 
 Проверить, что в `/etc/fstab` нет подключений Windows-дисков или сетевых ресурсов:
 
+Файл скрипта: [WSL-agent-only-legacy.block-058.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-058.sh).
+
 ```bash
 cat /etc/fstab
 ```
 
 Выйти из Linux:
 
+Файл скрипта: [WSL-agent-only-legacy.block-059.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-059.sh).
+
 ```bash
 exit
 ```
 
 Полностью остановить WSL:
+
+Файл скрипта: [WSL-agent-only-legacy.block-060.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-060.ps1).
 
 ```powershell
 wsl --shutdown
@@ -489,6 +611,8 @@ wsl --shutdown
 Файл `%UserProfile%\.wslconfig` относится сразу ко всем WSL 2-дистрибутивам текущего Windows-пользователя. Если используются другие WSL-дистрибутивы, сначала оценить влияние этих настроек на них.
 
 Открыть файл:
+
+Файл скрипта: [WSL-agent-only-legacy.block-061.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-061.ps1).
 
 ```powershell
 notepad 'C:\Users\Igor\.wslconfig'
@@ -515,6 +639,8 @@ firewall=true
 
 После изменения:
 
+Файл скрипта: [WSL-agent-only-legacy.block-062.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-062.ps1).
+
 ```powershell
 wsl --shutdown
 ```
@@ -525,6 +651,8 @@ wsl --shutdown
 
 Войти как обычный пользователь:
 
+Файл скрипта: [WSL-agent-only-legacy.block-063.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-063.ps1).
+
 ```powershell
 wsl -d AgentLab -u engineer
 ```
@@ -533,23 +661,33 @@ wsl -d AgentLab -u engineer
 
 Загрузить официальный Linux installer, просмотреть его и запустить от пользователя `engineer`:
 
+Файл скрипта: [WSL-agent-only-legacy.block-064.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-064.sh).
+
 ```bash
 curl -fL https://chatgpt.com/codex/install.sh -o /tmp/install-codex.sh
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-065.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-065.sh).
 
 ```bash
 less /tmp/install-codex.sh
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-066.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-066.sh).
+
 ```bash
 sh /tmp/install-codex.sh
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-067.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-067.sh).
 
 ```bash
 rm /tmp/install-codex.sh
 ```
 
 Проверить:
+
+Файл скрипта: [WSL-agent-only-legacy.block-068.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-068.sh).
 
 ```bash
 codex --version
@@ -559,17 +697,25 @@ codex --version
 
 Аналогично загрузить официальный installer Anthropic:
 
+Файл скрипта: [WSL-agent-only-legacy.block-069.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-069.sh).
+
 ```bash
 curl -fL https://claude.ai/install.sh -o /tmp/install-claude.sh
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-070.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-070.sh).
 
 ```bash
 less /tmp/install-claude.sh
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-071.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-071.sh).
+
 ```bash
 bash /tmp/install-claude.sh
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-072.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-072.sh).
 
 ```bash
 rm /tmp/install-claude.sh
@@ -577,15 +723,21 @@ rm /tmp/install-claude.sh
 
 Проверить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-073.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-073.sh).
+
 ```bash
 claude --version
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-074.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-074.sh).
 
 ```bash
 claude doctor
 ```
 
 Если installer добавил бинарники в `~/.local/bin`, но текущая shell их ещё не видит:
+
+Файл скрипта: [WSL-agent-only-legacy.block-075.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-075.sh).
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -599,9 +751,13 @@ export PATH="$HOME/.local/bin:$PATH"
 
 Запустить каждый CLI вручную и пройти вход:
 
+Файл скрипта: [WSL-agent-only-legacy.block-076.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-076.sh).
+
 ```bash
 codex
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-077.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-077.sh).
 
 ```bash
 claude
@@ -613,9 +769,13 @@ claude
 
 После настройки выйти и остановить дистрибутив:
 
+Файл скрипта: [WSL-agent-only-legacy.block-078.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-078.sh).
+
 ```bash
 exit
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-079.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-079.ps1).
 
 ```powershell
 wsl --terminate AgentLab
@@ -638,11 +798,15 @@ wsl --terminate AgentLab
 
 Создать каталог:
 
+Файл скрипта: [WSL-agent-only-legacy.block-080.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-080.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\tools' -Force
 ```
 
 Один раз создать внутри `AgentLab` пустую MCP-конфигурацию для Claude. Она нужна, чтобы запуск без `-Mcp` действительно не подхватывал MCP из других scopes. Войти от `engineer`:
+
+Файл скрипта: [WSL-agent-only-legacy.block-081.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-081.ps1).
 
 ```powershell
 wsl -d AgentLab -u engineer
@@ -650,27 +814,39 @@ wsl -d AgentLab -u engineer
 
 В Linux выполнить:
 
+Файл скрипта: [WSL-agent-only-legacy.block-082.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-082.sh).
+
 ```bash
 mkdir -p "$HOME/.config/agent-mcp"
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-083.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-083.sh).
 
 ```bash
 chmod 700 "$HOME/.config/agent-mcp"
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-084.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-084.sh).
+
 ```bash
 printf '%s\n' '{"mcpServers":{}}' > "$HOME/.config/agent-mcp/empty.json"
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-085.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-085.sh).
+
 ```bash
 chmod 600 "$HOME/.config/agent-mcp/empty.json"
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-086.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-086.sh).
 
 ```bash
 exit
 ```
 
 Создать файл `E:\WSL\tools\startAgent.ps1` со следующим содержимым:
+
+Файл скрипта: [WSL-agent-only-legacy.block-087.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-087.ps1).
 
 ```powershell
 [CmdletBinding()]
@@ -974,17 +1150,25 @@ finally {
 
 Чтобы запускать `startAgent.ps1` из любого каталога без указания полного пути, добавить `E:\WSL\tools` в пользовательский `PATH`:
 
+Файл скрипта: [WSL-agent-only-legacy.block-088.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-088.ps1).
+
 ```powershell
 $toolsPath = 'E:\WSL\tools'
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-089.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-089.ps1).
 
 ```powershell
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-090.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-090.ps1).
+
 ```powershell
 $pathEntries = @($userPath -split ';' | Where-Object { $_ })
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-091.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-091.ps1).
 
 ```powershell
 
@@ -993,6 +1177,8 @@ if ($toolsPath -notin $pathEntries) {
     [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
 }
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-092.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-092.ps1).
 
 ```powershell
 
@@ -1009,9 +1195,13 @@ if ($toolsPath -notin ($env:Path -split ';')) {
 
 Codex:
 
+Файл скрипта: [WSL-agent-only-legacy.block-093.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-093.ps1).
+
 ```powershell
 cd 'E:\workspace\мой-проект'
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-094.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-094.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex
@@ -1019,9 +1209,13 @@ startAgent.ps1 -Agent codex
 
 Claude:
 
+Файл скрипта: [WSL-agent-only-legacy.block-095.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-095.ps1).
+
 ```powershell
 cd 'E:\workspace\мой-проект'
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-096.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-096.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude
@@ -1029,11 +1223,15 @@ startAgent.ps1 -Agent claude
 
 Подключить Plane к текущей Codex-сессии и выбрать workspace:
 
+Файл скрипта: [WSL-agent-only-legacy.block-097.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-097.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -Mcp plane -PlaneSlug personal
 ```
 
 Подключить Plane к текущей Claude-сессии с другим workspace:
+
+Файл скрипта: [WSL-agent-only-legacy.block-098.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-098.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug work
@@ -1043,11 +1241,15 @@ startAgent.ps1 -Agent claude -Mcp plane -PlaneSlug work
 
 При необходимости проект можно указать явно из любого текущего каталога:
 
+Файл скрипта: [WSL-agent-only-legacy.block-099.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-099.ps1).
+
 ```powershell
 startAgent.ps1 -Agent codex -ProjectPath 'E:\workspace\мой-проект'
 ```
 
 Параметры можно сочетать:
+
+Файл скрипта: [WSL-agent-only-legacy.block-100.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-100.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude -ProjectPath 'E:\workspace\мой-проект' -Mcp plane -PlaneSlug work
@@ -1059,9 +1261,13 @@ startAgent.ps1 -Agent claude -ProjectPath 'E:\workspace\мой-проект' -Mc
 
 Например, в первом окне PowerShell:
 
+Файл скрипта: [WSL-agent-only-legacy.block-101.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-101.ps1).
+
 ```powershell
 cd 'E:\workspace\notifyme\_backend'
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-102.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-102.ps1).
 
 ```powershell
 startAgent.ps1 -Agent codex
@@ -1069,9 +1275,13 @@ startAgent.ps1 -Agent codex
 
 Одновременно во втором окне PowerShell:
 
+Файл скрипта: [WSL-agent-only-legacy.block-103.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-103.ps1).
+
 ```powershell
 cd 'E:\workspace\notifyme\_backend'
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-104.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-104.ps1).
 
 ```powershell
 startAgent.ps1 -Agent claude
@@ -1105,9 +1315,13 @@ Codex и Claude можно одновременно запустить для о
 
 ### Windows-диски не смонтированы автоматически
 
+Файл скрипта: [WSL-agent-only-legacy.block-105.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-105.sh).
+
 ```bash
 ls -la /mnt
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-106.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-106.sh).
 
 ```bash
 findmnt -t drvfs
@@ -1117,13 +1331,19 @@ findmnt -t drvfs
 
 ### Windows-программы не запускаются
 
+Файл скрипта: [WSL-agent-only-legacy.block-107.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-107.sh).
+
 ```bash
 cmd.exe /c ver
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-108.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-108.sh).
+
 ```bash
 powershell.exe -NoProfile
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-109.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-109.sh).
 
 ```bash
 notepad.exe
@@ -1133,6 +1353,8 @@ notepad.exe
 
 ### Windows PATH отсутствует
 
+Файл скрипта: [WSL-agent-only-legacy.block-110.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-110.sh).
+
 ```bash
 printf '%s\n' "$PATH"
 ```
@@ -1141,13 +1363,19 @@ printf '%s\n' "$PATH"
 
 ### Административных прав нет
 
+Файл скрипта: [WSL-agent-only-legacy.block-111.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-111.sh).
+
 ```bash
 id
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-112.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-112.sh).
+
 ```bash
 groups
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-113.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-113.sh).
 
 ```bash
 sudo -n true
@@ -1157,9 +1385,13 @@ sudo -n true
 
 Попытка ручного mount обычным пользователем также должна завершиться отказом:
 
+Файл скрипта: [WSL-agent-only-legacy.block-114.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-114.sh).
+
 ```bash
 mkdir -p /tmp/windows-c
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-115.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-115.sh).
 
 ```bash
 mount -t drvfs C: /tmp/windows-c
@@ -1170,6 +1402,8 @@ mount -t drvfs C: /tmp/windows-c
 ### После сессии WSL остановлен
 
 После выхода из CLI выполнить в Windows:
+
+Файл скрипта: [WSL-agent-only-legacy.block-116.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-116.ps1).
 
 ```powershell
 wsl --list --running
@@ -1213,33 +1447,47 @@ Windows-пользователь может открыть Linux-файлы че
 
 Периодически обновлять WSL из Windows:
 
+Файл скрипта: [WSL-agent-only-legacy.block-117.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-117.ps1).
+
 ```powershell
 wsl --update
 ```
 
 Обновлять Ubuntu только в отдельной административной сессии, когда агенты не запущены:
 
+Файл скрипта: [WSL-agent-only-legacy.block-118.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-118.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-119.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-119.ps1).
 
 ```powershell
 wsl -d AgentLab -u root
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-120.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-120.sh).
+
 ```bash
 apt update
 ```
 
+Файл скрипта: [WSL-agent-only-legacy.block-121.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-121.sh).
+
 ```bash
 apt full-upgrade
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-122.sh](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-122.sh).
 
 ```bash
 exit
 ```
 
 После обслуживания:
+
+Файл скрипта: [WSL-agent-only-legacy.block-123.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-123.ps1).
 
 ```powershell
 wsl --terminate AgentLab
@@ -1251,15 +1499,21 @@ wsl --terminate AgentLab
 
 Остановить дистрибутив:
 
+Файл скрипта: [WSL-agent-only-legacy.block-124.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-124.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
 
 Экспортировать:
 
+Файл скрипта: [WSL-agent-only-legacy.block-125.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-125.ps1).
+
 ```powershell
 New-Item -ItemType Directory -Path 'E:\WSL\backups' -Force
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-126.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-126.ps1).
 
 ```powershell
 wsl --export AgentLab 'E:\WSL\backups\AgentLab.tar'
@@ -1275,15 +1529,21 @@ wsl --export AgentLab 'E:\WSL\backups\AgentLab.tar'
 
 Команда ниже безвозвратно удаляет регистрацию дистрибутива и его данные:
 
+Файл скрипта: [WSL-agent-only-legacy.block-127.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-127.ps1).
+
 ```powershell
 wsl --terminate AgentLab
 ```
+
+Файл скрипта: [WSL-agent-only-legacy.block-128.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-128.ps1).
 
 ```powershell
 wsl --unregister AgentLab
 ```
 
 Перед `--unregister` обязательно ещё раз проверить точное имя:
+
+Файл скрипта: [WSL-agent-only-legacy.block-129.ps1](scripts-WSL-agent-only-legacy/WSL-agent-only-legacy.block-129.ps1).
 
 ```powershell
 wsl --list --verbose

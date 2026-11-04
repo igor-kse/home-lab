@@ -1,5 +1,7 @@
 # Plane Community Edition: установка и развёртывание
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-Plane` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 ## 1. Цель и итоговая схема
 
 Эта инструкция разворачивает Plane Community Edition на Fedora-сервере `elitebook-server` через официальный Docker Compose installer.
@@ -124,21 +126,31 @@ Plane состоит из нескольких контейнеров. На ст
 
 ### 3.1. Проверить сервер
 
+Файл скрипта: [Plane.block-001.sh](scripts-Plane/Plane.block-001.sh).
+
 ```bash
 hostnamectl
 ```
+
+Файл скрипта: [Plane.block-002.sh](scripts-Plane/Plane.block-002.sh).
 
 ```bash
 timedatectl
 ```
 
+Файл скрипта: [Plane.block-003.sh](scripts-Plane/Plane.block-003.sh).
+
 ```bash
 free -h
 ```
 
+Файл скрипта: [Plane.block-004.sh](scripts-Plane/Plane.block-004.sh).
+
 ```bash
 df -h / /srv /var/lib/docker
 ```
+
+Файл скрипта: [Plane.block-005.sh](scripts-Plane/Plane.block-005.sh).
 
 ```bash
 nproc
@@ -146,17 +158,25 @@ nproc
 
 ### 3.2. Проверить Docker
 
+Файл скрипта: [Plane.block-006.sh](scripts-Plane/Plane.block-006.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Файл скрипта: [Plane.block-007.sh](scripts-Plane/Plane.block-007.sh).
 
 ```bash
 sudo docker version
 ```
 
+Файл скрипта: [Plane.block-008.sh](scripts-Plane/Plane.block-008.sh).
+
 ```bash
 sudo docker compose version
 ```
+
+Файл скрипта: [Plane.block-009.sh](scripts-Plane/Plane.block-009.sh).
 
 ```bash
 sudo docker info --format '{{.DockerRootDir}}'
@@ -164,9 +184,13 @@ sudo docker info --format '{{.DockerRootDir}}'
 
 ### 3.3. Проверить LAN IP и порты
 
+Файл скрипта: [Plane.block-010.sh](scripts-Plane/Plane.block-010.sh).
+
 ```bash
 ip -brief -4 address
 ```
+
+Файл скрипта: [Plane.block-011.sh](scripts-Plane/Plane.block-011.sh).
 
 ```bash
 sudo ss -lntp | grep -E ':(3001|3443)[[:space:]]'
@@ -176,13 +200,19 @@ sudo ss -lntp | grep -E ':(3001|3443)[[:space:]]'
 
 ### 3.4. Проверить firewalld
 
+Файл скрипта: [Plane.block-012.sh](scripts-Plane/Plane.block-012.sh).
+
 ```bash
 sudo systemctl is-active firewalld
 ```
 
+Файл скрипта: [Plane.block-013.sh](scripts-Plane/Plane.block-013.sh).
+
 ```bash
 sudo firewall-cmd --get-active-zones
 ```
+
+Файл скрипта: [Plane.block-014.sh](scripts-Plane/Plane.block-014.sh).
 
 ```bash
 sudo firewall-cmd --get-zone-of-interface=$(ip route show default | awk '/default/ {print $5; exit}')
@@ -192,9 +222,13 @@ sudo firewall-cmd --get-zone-of-interface=$(ip route show default | awk '/defaul
 
 ### 3.5. Проверить существующие контейнеры
 
+Файл скрипта: [Plane.block-015.sh](scripts-Plane/Plane.block-015.sh).
+
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
 ```
+
+Файл скрипта: [Plane.block-016.sh](scripts-Plane/Plane.block-016.sh).
 
 ```bash
 sudo docker compose ls
@@ -206,17 +240,23 @@ Plane не должен использовать имена, volumes или proj
 
 Создать отдельный каталог:
 
+Файл скрипта: [Plane.block-017.sh](scripts-Plane/Plane.block-017.sh).
+
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/plane
 ```
 
 Перейти в root shell:
 
+Файл скрипта: [Plane.block-018.sh](scripts-Plane/Plane.block-018.sh).
+
 ```bash
 sudo -i
 ```
 
 Перейти в каталог Plane:
+
+Файл скрипта: [Plane.block-019.sh](scripts-Plane/Plane.block-019.sh).
 
 ```bash
 cd /srv/plane
@@ -228,15 +268,21 @@ cd /srv/plane
 
 Скачать `setup.sh` из последнего stable GitHub Release:
 
+Файл скрипта: [Plane.block-020.sh](scripts-Plane/Plane.block-020.sh).
+
 ```bash
 curl -fsSL -o setup.sh https://github.com/makeplane/plane/releases/latest/download/setup.sh
 ```
 
 Проверить, что файл является shell script и не пуст:
 
+Файл скрипта: [Plane.block-021.sh](scripts-Plane/Plane.block-021.sh).
+
 ```bash
 file setup.sh
 ```
+
+Файл скрипта: [Plane.block-022.sh](scripts-Plane/Plane.block-022.sh).
 
 ```bash
 wc -l setup.sh
@@ -244,11 +290,15 @@ wc -l setup.sh
 
 Просмотреть начало скачанного script перед запуском:
 
+Файл скрипта: [Plane.block-023.sh](scripts-Plane/Plane.block-023.sh).
+
 ```bash
 sed -n '1,120p' setup.sh
 ```
 
 Сохранить checksum установленного installer:
+
+Файл скрипта: [Plane.block-024.sh](scripts-Plane/Plane.block-024.sh).
 
 ```bash
 sha256sum setup.sh
@@ -256,11 +306,15 @@ sha256sum setup.sh
 
 Сделать script исполняемым:
 
+Файл скрипта: [Plane.block-025.sh](scripts-Plane/Plane.block-025.sh).
+
 ```bash
 chmod 0750 setup.sh
 ```
 
 Текущий `setup.sh` пытается повторно узнать latest release через `api.github.com`. Из-за [открытой ошибки installer](https://github.com/makeplane/plane/issues/9745) пустой ответ API не останавливает parent script. Проверить наличие проблемной строки:
+
+Файл скрипта: [Plane.block-026.sh](scripts-Plane/Plane.block-026.sh).
 
 ```bash
 grep -nF 'APP_RELEASE=$(checkLatestRelease)' setup.sh
@@ -268,17 +322,23 @@ grep -nF 'APP_RELEASE=$(checkLatestRelease)' setup.sh
 
 Сохранить исходный installer и зафиксировать проверенный release `v1.4.2`:
 
+Файл скрипта: [Plane.block-027.sh](scripts-Plane/Plane.block-027.sh).
+
 ```bash
 sed -i.bak 's|APP_RELEASE=$(checkLatestRelease)|APP_RELEASE=v1.4.2|' setup.sh
 ```
 
 Проверить замену:
 
+Файл скрипта: [Plane.block-028.sh](scripts-Plane/Plane.block-028.sh).
+
 ```bash
 grep -nF 'APP_RELEASE=v1.4.2' setup.sh
 ```
 
 Если первая проверка не нашла строку, не выполнять замену вслепую: installer мог быть исправлен в новом release. Просмотреть определения `APP_RELEASE` и `checkLatestRelease`, затем заново сверить script с официальным release:
+
+Файл скрипта: [Plane.block-029.sh](scripts-Plane/Plane.block-029.sh).
 
 ```bash
 grep -nE 'APP_RELEASE|checkLatestRelease' setup.sh
@@ -287,6 +347,8 @@ grep -nE 'APP_RELEASE|checkLatestRelease' setup.sh
 ## 6. Сгенерировать Compose-конфигурацию
 
 Запустить menu-driven installer:
+
+Файл скрипта: [Plane.block-030.sh](scripts-Plane/Plane.block-030.sh).
 
 ```bash
 ./setup.sh
@@ -305,6 +367,8 @@ grep -nE 'APP_RELEASE|checkLatestRelease' setup.sh
 
 Проверить созданные файлы:
 
+Файл скрипта: [Plane.block-031.sh](scripts-Plane/Plane.block-031.sh).
+
 ```bash
 find /srv/plane/plane-app -maxdepth 1 -type f -printf '%f\n'
 ```
@@ -313,9 +377,13 @@ find /srv/plane/plane-app -maxdepth 1 -type f -printf '%f\n'
 
 Проверить итоговый Compose до запуска:
 
+Файл скрипта: [Plane.block-032.sh](scripts-Plane/Plane.block-032.sh).
+
 ```bash
 cd /srv/plane/plane-app
 ```
+
+Файл скрипта: [Plane.block-033.sh](scripts-Plane/Plane.block-033.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml config --quiet
@@ -324,6 +392,8 @@ docker compose --env-file plane.env -f docker-compose.yaml config --quiet
 ## 7. Настроить Plane
 
 Открыть environment file:
+
+Файл скрипта: [Plane.block-034.sh](scripts-Plane/Plane.block-034.sh).
 
 ```bash
 sudoedit /srv/plane/plane-app/plane.env
@@ -356,11 +426,15 @@ AWS_SECRET_ACCESS_KEY
 
 Ограничить доступ к конфигурации:
 
+Файл скрипта: [Plane.block-035.sh](scripts-Plane/Plane.block-035.sh).
+
 ```bash
 chmod 0600 /srv/plane/plane-app/plane.env
 ```
 
 Проверить отсутствие незаполненных критичных secrets без вывода их значений:
+
+Файл скрипта: [Plane.block-036.sh](scripts-Plane/Plane.block-036.sh).
 
 ```bash
 grep -E '^(SECRET_KEY|LIVE_SERVER_SECRET_KEY|POSTGRES_PASSWORD|RABBITMQ_PASSWORD|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY)=$' /srv/plane/plane-app/plane.env
@@ -370,11 +444,15 @@ grep -E '^(SECRET_KEY|LIVE_SERVER_SECRET_KEY|POSTGRES_PASSWORD|RABBITMQ_PASSWORD
 
 Проверить итоговый Compose повторно:
 
+Файл скрипта: [Plane.block-037.sh](scripts-Plane/Plane.block-037.sh).
+
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml config --quiet
 ```
 
 Посмотреть список image без вывода environment:
+
+Файл скрипта: [Plane.block-038.sh](scripts-Plane/Plane.block-038.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml config --images
@@ -384,17 +462,23 @@ docker compose --env-file plane.env -f docker-compose.yaml config --images
 
 Открыть HTTP-порт только в доверенной LAN-зоне `home`:
 
+Файл скрипта: [Plane.block-039.sh](scripts-Plane/Plane.block-039.sh).
+
 ```bash
 firewall-cmd --permanent --zone=home --add-port=3001/tcp
 ```
 
 Применить правила:
 
+Файл скрипта: [Plane.block-040.sh](scripts-Plane/Plane.block-040.sh).
+
 ```bash
 firewall-cmd --reload
 ```
 
 Проверить правило:
+
+Файл скрипта: [Plane.block-041.sh](scripts-Plane/Plane.block-041.sh).
 
 ```bash
 firewall-cmd --zone=home --query-port=3001/tcp
@@ -406,11 +490,15 @@ firewall-cmd --zone=home --query-port=3001/tcp
 
 Вернуться в каталог installer:
 
+Файл скрипта: [Plane.block-042.sh](scripts-Plane/Plane.block-042.sh).
+
 ```bash
 cd /srv/plane
 ```
 
 Запустить menu:
+
+Файл скрипта: [Plane.block-043.sh](scripts-Plane/Plane.block-043.sh).
 
 ```bash
 ./setup.sh
@@ -420,9 +508,13 @@ cd /srv/plane
 
 Проверить stack:
 
+Файл скрипта: [Plane.block-044.sh](scripts-Plane/Plane.block-044.sh).
+
 ```bash
 cd /srv/plane/plane-app
 ```
+
+Файл скрипта: [Plane.block-045.sh](scripts-Plane/Plane.block-045.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml ps -a
@@ -430,11 +522,15 @@ docker compose --env-file plane.env -f docker-compose.yaml ps -a
 
 Проверить migrator logs:
 
+Файл скрипта: [Plane.block-046.sh](scripts-Plane/Plane.block-046.sh).
+
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml logs --tail=200 migrator
 ```
 
 Проверить API logs:
+
+Файл скрипта: [Plane.block-047.sh](scripts-Plane/Plane.block-047.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml logs --tail=200 api
@@ -442,11 +538,15 @@ docker compose --env-file plane.env -f docker-compose.yaml logs --tail=200 api
 
 Проверить публикацию порта:
 
+Файл скрипта: [Plane.block-048.sh](scripts-Plane/Plane.block-048.sh).
+
 ```bash
 ss -lntp | grep -E ':3001[[:space:]]'
 ```
 
 Проверить HTTP локально на сервере:
+
+Файл скрипта: [Plane.block-049.sh](scripts-Plane/Plane.block-049.sh).
 
 ```bash
 curl -I http://127.0.0.1:3001
@@ -454,11 +554,15 @@ curl -I http://127.0.0.1:3001
 
 Проверить HTTP через LAN IP:
 
+Файл скрипта: [Plane.block-050.sh](scripts-Plane/Plane.block-050.sh).
+
 ```bash
 curl -I http://192.168.100.220:3001
 ```
 
 Выйти из root shell:
+
+Файл скрипта: [Plane.block-051.sh](scripts-Plane/Plane.block-051.sh).
 
 ```bash
 exit
@@ -467,6 +571,8 @@ exit
 ## 10. Проверить с рабочей станции
 
 На Windows открыть PowerShell и проверить TCP:
+
+Файл скрипта: [Plane.block-052.ps1](scripts-Plane/Plane.block-052.ps1).
 
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 3001
@@ -506,13 +612,19 @@ States:
 
 ### 12.1. Посмотреть состояние
 
+Файл скрипта: [Plane.block-053.sh](scripts-Plane/Plane.block-053.sh).
+
 ```bash
 sudo -i
 ```
 
+Файл скрипта: [Plane.block-054.sh](scripts-Plane/Plane.block-054.sh).
+
 ```bash
 cd /srv/plane/plane-app
 ```
+
+Файл скрипта: [Plane.block-055.sh](scripts-Plane/Plane.block-055.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml ps
@@ -520,9 +632,13 @@ docker compose --env-file plane.env -f docker-compose.yaml ps
 
 ### 12.2. Посмотреть logs через installer
 
+Файл скрипта: [Plane.block-056.sh](scripts-Plane/Plane.block-056.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Файл скрипта: [Plane.block-057.sh](scripts-Plane/Plane.block-057.sh).
 
 ```bash
 ./setup.sh
@@ -532,9 +648,13 @@ cd /srv/plane
 
 ### 12.3. Перезапустить весь stack
 
+Файл скрипта: [Plane.block-058.sh](scripts-Plane/Plane.block-058.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Файл скрипта: [Plane.block-059.sh](scripts-Plane/Plane.block-059.sh).
 
 ```bash
 ./setup.sh
@@ -544,9 +664,13 @@ cd /srv/plane
 
 ### 12.4. Остановить весь stack
 
+Файл скрипта: [Plane.block-060.sh](scripts-Plane/Plane.block-060.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Файл скрипта: [Plane.block-061.sh](scripts-Plane/Plane.block-061.sh).
 
 ```bash
 ./setup.sh
@@ -560,15 +684,21 @@ cd /srv/plane
 
 Перейти в installer directory:
 
+Файл скрипта: [Plane.block-062.sh](scripts-Plane/Plane.block-062.sh).
+
 ```bash
 sudo -i
 ```
+
+Файл скрипта: [Plane.block-063.sh](scripts-Plane/Plane.block-063.sh).
 
 ```bash
 cd /srv/plane
 ```
 
 Запустить menu:
+
+Файл скрипта: [Plane.block-064.sh](scripts-Plane/Plane.block-064.sh).
 
 ```bash
 ./setup.sh
@@ -578,11 +708,15 @@ cd /srv/plane
 
 Найти последний backup:
 
+Файл скрипта: [Plane.block-065.sh](scripts-Plane/Plane.block-065.sh).
+
 ```bash
 find /srv/plane/plane-app/backup -mindepth 1 -maxdepth 2 -type f -printf '%TY-%Tm-%Td %TH:%TM %p\n' | sort
 ```
 
 Проверить размеры:
+
+Файл скрипта: [Plane.block-066.sh](scripts-Plane/Plane.block-066.sh).
 
 ```bash
 du -sh /srv/plane/plane-app/backup/*
@@ -608,13 +742,19 @@ du -sh /srv/plane/plane-app/backup/*
 
 Скачать свежий installer:
 
+Файл скрипта: [Plane.block-067.sh](scripts-Plane/Plane.block-067.sh).
+
 ```bash
 sudo -i
 ```
 
+Файл скрипта: [Plane.block-068.sh](scripts-Plane/Plane.block-068.sh).
+
 ```bash
 cd /srv/plane
 ```
+
+Файл скрипта: [Plane.block-069.sh](scripts-Plane/Plane.block-069.sh).
 
 ```bash
 curl -fsSL -o setup.sh.new https://github.com/makeplane/plane/releases/latest/download/setup.sh
@@ -622,11 +762,15 @@ curl -fsSL -o setup.sh.new https://github.com/makeplane/plane/releases/latest/do
 
 Проверить начало нового installer:
 
+Файл скрипта: [Plane.block-070.sh](scripts-Plane/Plane.block-070.sh).
+
 ```bash
 sed -n '1,120p' setup.sh.new
 ```
 
 Заменить installer после проверки:
+
+Файл скрипта: [Plane.block-071.sh](scripts-Plane/Plane.block-071.sh).
 
 ```bash
 mv setup.sh.new setup.sh
@@ -634,11 +778,15 @@ mv setup.sh.new setup.sh
 
 Восстановить executable bit:
 
+Файл скрипта: [Plane.block-072.sh](scripts-Plane/Plane.block-072.sh).
+
 ```bash
 chmod 0750 setup.sh
 ```
 
 Запустить menu:
+
+Файл скрипта: [Plane.block-073.sh](scripts-Plane/Plane.block-073.sh).
 
 ```bash
 ./setup.sh
@@ -650,17 +798,25 @@ chmod 0750 setup.sh
 
 ### 15.1. Контейнеры не стартуют
 
+Файл скрипта: [Plane.block-074.sh](scripts-Plane/Plane.block-074.sh).
+
 ```bash
 sudo -i
 ```
+
+Файл скрипта: [Plane.block-075.sh](scripts-Plane/Plane.block-075.sh).
 
 ```bash
 cd /srv/plane/plane-app
 ```
 
+Файл скрипта: [Plane.block-076.sh](scripts-Plane/Plane.block-076.sh).
+
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml ps -a
 ```
+
+Файл скрипта: [Plane.block-077.sh](scripts-Plane/Plane.block-077.sh).
 
 ```bash
 docker compose --env-file plane.env -f docker-compose.yaml logs --tail=300
@@ -671,6 +827,8 @@ docker compose --env-file plane.env -f docker-compose.yaml logs --tail=300
 ### 15.2. Web UI открывается с неправильными redirects
 
 Проверить значения без вывода secrets:
+
+Файл скрипта: [Plane.block-078.sh](scripts-Plane/Plane.block-078.sh).
 
 ```bash
 grep -E '^(APP_DOMAIN|LISTEN_HTTP_PORT|LISTEN_HTTPS_PORT|WEB_URL|CORS_ALLOWED_ORIGINS|DEBUG)=' plane.env
@@ -693,9 +851,13 @@ Invalid arguments supplied
 
 ### 15.4. Порт занят
 
+Файл скрипта: [Plane.block-079.sh](scripts-Plane/Plane.block-079.sh).
+
 ```bash
 sudo ss -lntp | grep -E ':(3001|3443)[[:space:]]'
 ```
+
+Файл скрипта: [Plane.block-080.sh](scripts-Plane/Plane.block-080.sh).
 
 ```bash
 sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'

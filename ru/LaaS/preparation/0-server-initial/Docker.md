@@ -1,5 +1,7 @@
 # Docker Engine: установка и проверка на Fedora Server
 
+> Блоки PowerShell/Bash ниже также сохранены в папке `scripts-Docker` рядом с документом; ссылка стоит перед каждым блоком. Это отдельные шаги инструкции, а не единый установщик: соблюдайте порядок, условия, пользователя и рабочий каталог, заменяйте указанные в тексте значения. Для сохранения переменных между шагами запускайте PowerShell-файлы через `. 'полный\путь\файл.ps1'`, Bash-файлы — через `source '/полный/путь/файл.sh'` в той же сессии соответствующей оболочки. Команды `exit`, подключения SSH и вход в WSL сохраняют исходное поведение; следующие шаги выполняйте в оболочке, указанной в тексте. Конфигурации, вывод команд и прочие блоки не являются скриптами. Архивные документы остаются архивными.
+
 ## 1. Цель
 
 Эта инструкция устанавливает на Fedora:
@@ -18,13 +20,19 @@
 
 ## 2. Проверить Fedora и архитектуру
 
+Файл скрипта: [Docker.block-001.sh](scripts-Docker/Docker.block-001.sh).
+
 ```bash
 cat /etc/fedora-release
 ```
 
+Файл скрипта: [Docker.block-002.sh](scripts-Docker/Docker.block-002.sh).
+
 ```bash
 uname -m
 ```
+
+Файл скрипта: [Docker.block-003.sh](scripts-Docker/Docker.block-003.sh).
 
 ```bash
 uname -r
@@ -44,17 +52,25 @@ uname -r
 
 ## 3. Проверить, не установлен ли Docker ранее
 
+Файл скрипта: [Docker.block-004.sh](scripts-Docker/Docker.block-004.sh).
+
 ```bash
 command -v docker || true
 ```
+
+Файл скрипта: [Docker.block-005.sh](scripts-Docker/Docker.block-005.sh).
 
 ```bash
 sudo docker version 2>/dev/null || true
 ```
 
+Файл скрипта: [Docker.block-006.sh](scripts-Docker/Docker.block-006.sh).
+
 ```bash
 sudo docker compose version 2>/dev/null || true
 ```
+
+Файл скрипта: [Docker.block-007.sh](scripts-Docker/Docker.block-007.sh).
 
 ```bash
 sudo systemctl status docker --no-pager 2>/dev/null || true
@@ -63,6 +79,8 @@ sudo systemctl status docker --no-pager 2>/dev/null || true
 Если `docker version` и `docker compose version` успешны, не переустанавливать Docker вслепую. Перейти к разделу 7 и выполнить все проверки.
 
 Если команда `docker` существует, но установка неполная или имеет неизвестное происхождение, собрать информацию:
+
+Файл скрипта: [Docker.block-008.sh](scripts-Docker/Docker.block-008.sh).
 
 ```bash
 rpm -qa | grep -Ei 'docker|containerd|moby|podman' | sort
@@ -78,6 +96,8 @@ Podman может быть установлен одновременно с Dock
 
 Сначала посмотреть план операции без подтверждения:
 
+Файл скрипта: [Docker.block-009.sh](scripts-Docker/Docker.block-009.sh).
+
 ```bash
 sudo dnf remove --assumeno docker docker-client docker-client-latest docker-common docker-latest docker-latest-logrotate docker-logrotate docker-selinux docker-engine-selinux docker-engine
 ```
@@ -85,6 +105,8 @@ sudo dnf remove --assumeno docker docker-client docker-client-latest docker-comm
 Нормально, если DNF сообщает, что некоторые или все пакеты не установлены.
 
 Если в плане удаления нет нужных посторонних приложений и старые конфликтующие пакеты действительно найдены, выполнить:
+
+Файл скрипта: [Docker.block-010.sh](scripts-Docker/Docker.block-010.sh).
 
 ```bash
 sudo dnf remove docker docker-client docker-client-latest docker-common docker-latest docker-latest-logrotate docker-logrotate docker-selinux docker-engine-selinux docker-engine
@@ -98,17 +120,23 @@ sudo dnf remove docker docker-client docker-client-latest docker-common docker-l
 
 ### 5.1. Добавить репозиторий Docker
 
+Файл скрипта: [Docker.block-011.sh](scripts-Docker/Docker.block-011.sh).
+
 ```bash
 sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
 ```
 
 Проверить, что репозиторий появился:
 
+Файл скрипта: [Docker.block-012.sh](scripts-Docker/Docker.block-012.sh).
+
 ```bash
 sudo dnf repolist | grep -i docker
 ```
 
 ### 5.2. Установить пакеты
+
+Файл скрипта: [Docker.block-013.sh](scripts-Docker/Docker.block-013.sh).
 
 ```bash
 sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
@@ -124,6 +152,8 @@ sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin dock
 
 ### 5.3. Проверить установленные пакеты
 
+Файл скрипта: [Docker.block-014.sh](scripts-Docker/Docker.block-014.sh).
+
 ```bash
 rpm -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
@@ -134,19 +164,27 @@ rpm -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose
 
 ## 6. Запустить Docker и включить автозапуск
 
+Файл скрипта: [Docker.block-015.sh](scripts-Docker/Docker.block-015.sh).
+
 ```bash
 sudo systemctl enable --now docker
 ```
 
 Проверить службу:
 
+Файл скрипта: [Docker.block-016.sh](scripts-Docker/Docker.block-016.sh).
+
 ```bash
 sudo systemctl status docker --no-pager
 ```
 
+Файл скрипта: [Docker.block-017.sh](scripts-Docker/Docker.block-017.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
+
+Файл скрипта: [Docker.block-018.sh](scripts-Docker/Docker.block-018.sh).
 
 ```bash
 sudo systemctl is-active docker
@@ -161,15 +199,21 @@ active
 
 Если Docker не запускается, посмотреть журнал:
 
+Файл скрипта: [Docker.block-019.sh](scripts-Docker/Docker.block-019.sh).
+
 ```bash
 sudo journalctl -u docker -n 100 --no-pager
 ```
 
 Если в журнале есть `failed to find iptables`:
 
+Файл скрипта: [Docker.block-020.sh](scripts-Docker/Docker.block-020.sh).
+
 ```bash
 sudo alternatives --set iptables /usr/bin/iptables-nft
 ```
+
+Файл скрипта: [Docker.block-021.sh](scripts-Docker/Docker.block-021.sh).
 
 ```bash
 sudo systemctl restart docker
@@ -183,6 +227,8 @@ sudo systemctl restart docker
 
 ### 7.1. Проверить клиент и сервер Docker
 
+Файл скрипта: [Docker.block-022.sh](scripts-Docker/Docker.block-022.sh).
+
 ```bash
 sudo docker version
 ```
@@ -195,6 +241,8 @@ Server
 ```
 
 ### 7.2. Запустить официальный тестовый контейнер
+
+Файл скрипта: [Docker.block-023.sh](scripts-Docker/Docker.block-023.sh).
 
 ```bash
 sudo docker run --rm hello-world
@@ -210,6 +258,8 @@ Hello from Docker!
 
 ### 7.3. Проверить Docker Compose plugin
 
+Файл скрипта: [Docker.block-024.sh](scripts-Docker/Docker.block-024.sh).
+
 ```bash
 sudo docker compose version
 ```
@@ -218,11 +268,15 @@ sudo docker compose version
 
 ### 7.4. Проверить Buildx
 
+Файл скрипта: [Docker.block-025.sh](scripts-Docker/Docker.block-025.sh).
+
 ```bash
 sudo docker buildx version
 ```
 
 ### 7.5. Проверить базовую информацию о Docker
+
+Файл скрипта: [Docker.block-026.sh](scripts-Docker/Docker.block-026.sh).
 
 ```bash
 sudo docker info
@@ -234,6 +288,8 @@ sudo docker info
 
 ## 8. Проверить права доступа
 
+Файл скрипта: [Docker.block-027.sh](scripts-Docker/Docker.block-027.sh).
+
 ```bash
 getent group docker
 ```
@@ -242,11 +298,15 @@ Docker создаёт системную группу `docker`, но добав�
 
 Для этого локального сервера использовать:
 
+Файл скрипта: [Docker.block-028.sh](scripts-Docker/Docker.block-028.sh).
+
 ```bash
 sudo docker ...
 ```
 
 и:
+
+Файл скрипта: [Docker.block-029.sh](scripts-Docker/Docker.block-029.sh).
 
 ```bash
 sudo docker compose ...
@@ -257,6 +317,8 @@ sudo docker compose ...
 ---
 
 ## 9. Проверить сеть Docker
+
+Файл скрипта: [Docker.block-030.sh](scripts-Docker/Docker.block-030.sh).
 
 ```bash
 sudo docker network ls
@@ -272,6 +334,8 @@ none
 
 Проверить стандартную bridge-сеть:
 
+Файл скрипта: [Docker.block-031.sh](scripts-Docker/Docker.block-031.sh).
+
 ```bash
 sudo docker network inspect bridge
 ```
@@ -284,9 +348,13 @@ sudo docker network inspect bridge
 
 ## 10. Проверить использование диска
 
+Файл скрипта: [Docker.block-032.sh](scripts-Docker/Docker.block-032.sh).
+
 ```bash
 sudo docker system df
 ```
+
+Файл скрипта: [Docker.block-033.sh](scripts-Docker/Docker.block-033.sh).
 
 ```bash
 sudo du -sh /var/lib/docker 2>/dev/null || true
@@ -302,11 +370,15 @@ sudo du -sh /var/lib/docker 2>/dev/null || true
 
 Перед перезагрузкой:
 
+Файл скрипта: [Docker.block-034.sh](scripts-Docker/Docker.block-034.sh).
+
 ```bash
 systemctl --failed
 ```
 
 Если нет неожиданных ошибок, перезагрузить сервер:
+
+Файл скрипта: [Docker.block-035.sh](scripts-Docker/Docker.block-035.sh).
 
 ```bash
 sudo reboot
@@ -314,17 +386,25 @@ sudo reboot
 
 После восстановления SSH-соединения:
 
+Файл скрипта: [Docker.block-036.sh](scripts-Docker/Docker.block-036.sh).
+
 ```bash
 sudo systemctl is-enabled docker
 ```
+
+Файл скрипта: [Docker.block-037.sh](scripts-Docker/Docker.block-037.sh).
 
 ```bash
 sudo systemctl is-active docker
 ```
 
+Файл скрипта: [Docker.block-038.sh](scripts-Docker/Docker.block-038.sh).
+
 ```bash
 sudo docker version
 ```
+
+Файл скрипта: [Docker.block-039.sh](scripts-Docker/Docker.block-039.sh).
 
 ```bash
 sudo docker run --rm hello-world
@@ -338,29 +418,43 @@ sudo docker run --rm hello-world
 
 Выполнить:
 
+Файл скрипта: [Docker.block-040.sh](scripts-Docker/Docker.block-040.sh).
+
 ```bash
 cat /etc/fedora-release
 ```
+
+Файл скрипта: [Docker.block-041.sh](scripts-Docker/Docker.block-041.sh).
 
 ```bash
 sudo systemctl is-enabled docker
 ```
 
+Файл скрипта: [Docker.block-042.sh](scripts-Docker/Docker.block-042.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Файл скрипта: [Docker.block-043.sh](scripts-Docker/Docker.block-043.sh).
 
 ```bash
 sudo docker version
 ```
 
+Файл скрипта: [Docker.block-044.sh](scripts-Docker/Docker.block-044.sh).
+
 ```bash
 sudo docker compose version
 ```
 
+Файл скрипта: [Docker.block-045.sh](scripts-Docker/Docker.block-045.sh).
+
 ```bash
 sudo docker buildx version
 ```
+
+Файл скрипта: [Docker.block-046.sh](scripts-Docker/Docker.block-046.sh).
 
 ```bash
 sudo docker system df

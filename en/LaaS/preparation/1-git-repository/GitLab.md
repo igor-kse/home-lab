@@ -1,5 +1,7 @@
 # GitLab CE: Installation and initial setup
 
+> PowerShell/Bash blocks below are also saved in the `scripts-GitLab` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
+
 ## 1. Objective and outcome chart
 
 Deploy self-managed GitLab Community Edition on a Fedora server in Docker Compose and use it as the primary Git hosting for home projects.
@@ -90,9 +92,13 @@ GitLab is noticeably heavier than Forgejo— `8 vCPU`; For memory-constrained en
 
 In the first stage, do not ask hard `mem_limit`: too low a limit can lead to OOM during an initial configuration, backup, or upgrade, first measuring the actual consumption on that server:
 
+Script file: [GitLab.block-001.sh](scripts-GitLab/GitLab.block-001.sh).
+
 ```bash
 sudo docker stats gitlab
 ```
+
+Script file: [GitLab.block-002.sh](scripts-GitLab/GitLab.block-002.sh).
 
 ```bash
 free -h
@@ -104,21 +110,31 @@ Runner will later have its own resource constraints; the resources of its build 
 
 ### 3.1. Check the server
 
+Script file: [GitLab.block-003.sh](scripts-GitLab/GitLab.block-003.sh).
+
 ```bash
 date --iso-8601=seconds
 ```
+
+Script file: [GitLab.block-004.sh](scripts-GitLab/GitLab.block-004.sh).
 
 ```bash
 timedatectl status
 ```
 
+Script file: [GitLab.block-005.sh](scripts-GitLab/GitLab.block-005.sh).
+
 ```bash
 free -h
 ```
 
+Script file: [GitLab.block-006.sh](scripts-GitLab/GitLab.block-006.sh).
+
 ```bash
 df -h / /srv
 ```
+
+Script file: [GitLab.block-007.sh](scripts-GitLab/GitLab.block-007.sh).
 
 ```bash
 nproc
@@ -135,9 +151,13 @@ Git repositories, artifacts, and backups grow over time. Don't start migrating w
 
 ### 3.2. Check IP and Free Ports
 
+Script file: [GitLab.block-008.sh](scripts-GitLab/GitLab.block-008.sh).
+
 ```bash
 ip -brief -4 address
 ```
+
+Script file: [GitLab.block-009.sh](scripts-GitLab/GitLab.block-009.sh).
 
 ```bash
 sudo ss -lntp | grep -E ':(8929|2424)[[:space:]]' || true
@@ -151,17 +171,25 @@ Don't use `127.0.0.1`, Docker IP or a temporary VPN address to `external_url`: T
 
 Instructions must be followed [Docker](../0-server-initial/Docker.md).
 
+Script file: [GitLab.block-010.sh](scripts-GitLab/GitLab.block-010.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Script file: [GitLab.block-011.sh](scripts-GitLab/GitLab.block-011.sh).
 
 ```bash
 sudo docker version
 ```
 
+Script file: [GitLab.block-012.sh](scripts-GitLab/GitLab.block-012.sh).
+
 ```bash
 sudo docker compose version
 ```
+
+Script file: [GitLab.block-013.sh](scripts-GitLab/GitLab.block-013.sh).
 
 ```bash
 sudo docker info --format '{{.DockerRootDir}}'
@@ -171,9 +199,13 @@ Expected active Docker daemon and available command `docker compose` No hyphen.
 
 ### 3.4. Check the infrastructure network
 
+Script file: [GitLab.block-014.sh](scripts-GitLab/GitLab.block-014.sh).
+
 ```bash
 sudo docker network inspect infrastructure >/dev/null && echo infrastructure-network-ok
 ```
+
+Script file: [GitLab.block-015.sh](scripts-GitLab/GitLab.block-015.sh).
 
 ```bash
 sudo docker network inspect infrastructure --format '{{.Internal}}'
@@ -194,27 +226,39 @@ Not to be confused with `external: true` Compose: this parameter means that the 
 
 If the network isn't there yet:
 
+Script file: [GitLab.block-016.sh](scripts-GitLab/GitLab.block-016.sh).
+
 ```bash
 sudo docker network create --driver bridge --internal infrastructure
 ```
 
 ## 4. Create catalogues
 
+Script file: [GitLab.block-017.sh](scripts-GitLab/GitLab.block-017.sh).
+
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab
 ```
+
+Script file: [GitLab.block-018.sh](scripts-GitLab/GitLab.block-018.sh).
 
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab/config
 ```
 
+Script file: [GitLab.block-019.sh](scripts-GitLab/GitLab.block-019.sh).
+
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab/logs
 ```
 
+Script file: [GitLab.block-020.sh](scripts-GitLab/GitLab.block-020.sh).
+
 ```bash
 sudo install -d -m 0750 -o root -g root /srv/gitlab/data
 ```
+
+Script file: [GitLab.block-021.sh](scripts-GitLab/GitLab.block-021.sh).
 
 ```bash
 sudo install -d -m 0700 -o root -g root /srv/gitlab/config-backups
@@ -225,6 +269,8 @@ Don't assign these directories arbitrary UIDs manually. The GitLab container its
 ## 5. Create local parameters
 
 Open the file:
+
+Script file: [GitLab.block-022.sh](scripts-GitLab/GitLab.block-022.sh).
 
 ```bash
 sudoedit /srv/gitlab/.env
@@ -242,9 +288,13 @@ TZ=Asia/Tbilisi
 
 Protect the file:
 
+Script file: [GitLab.block-023.sh](scripts-GitLab/GitLab.block-023.sh).
+
 ```bash
 sudo chown root:root /srv/gitlab/.env
 ```
+
+Script file: [GitLab.block-024.sh](scripts-GitLab/GitLab.block-024.sh).
 
 ```bash
 sudo chmod 600 /srv/gitlab/.env
@@ -255,6 +305,8 @@ Passwords in `.env` The Initial Root Password is intentionally not explicitly st
 ## 6. Create a Docker Compose configuration
 
 Open the file:
+
+Script file: [GitLab.block-025.sh](scripts-GitLab/GitLab.block-025.sh).
 
 ```bash
 sudoedit /srv/gitlab/compose.yaml
@@ -309,9 +361,13 @@ It's intentionally not:
 
 Protect the configuration:
 
+Script file: [GitLab.block-026.sh](scripts-GitLab/GitLab.block-026.sh).
+
 ```bash
 sudo chown root:root /srv/gitlab/compose.yaml
 ```
+
+Script file: [GitLab.block-027.sh](scripts-GitLab/GitLab.block-027.sh).
 
 ```bash
 sudo chmod 600 /srv/gitlab/compose.yaml
@@ -319,13 +375,19 @@ sudo chmod 600 /srv/gitlab/compose.yaml
 
 ### 6.1. Check out Compose
 
+Script file: [GitLab.block-028.sh](scripts-GitLab/GitLab.block-028.sh).
+
 ```bash
 cd /srv/gitlab
 ```
 
+Script file: [GitLab.block-029.sh](scripts-GitLab/GitLab.block-029.sh).
+
 ```bash
 sudo docker compose config --quiet
 ```
+
+Script file: [GitLab.block-030.sh](scripts-GitLab/GitLab.block-030.sh).
 
 ```bash
 sudo docker compose config --images
@@ -339,6 +401,8 @@ gitlab/gitlab-ce:19.4.1-ce.0
 
 Check the final port bindings without displaying the entire configuration:
 
+Script file: [GitLab.block-031.sh](scripts-GitLab/GitLab.block-031.sh).
+
 ```bash
 sudo docker compose config --format json | grep -o '192.168.100.220:[0-9]*:[0-9]*' || true
 ```
@@ -351,9 +415,13 @@ If the Docker Compose version outputs JSON differently, it is quite successful `
 
 The image is large; loading can take a noticeable time.
 
+Script file: [GitLab.block-032.sh](scripts-GitLab/GitLab.block-032.sh).
+
 ```bash
 cd /srv/gitlab
 ```
+
+Script file: [GitLab.block-033.sh](scripts-GitLab/GitLab.block-033.sh).
 
 ```bash
 sudo docker compose pull gitlab
@@ -361,9 +429,13 @@ sudo docker compose pull gitlab
 
 ### 7.2. Launch the container
 
+Script file: [GitLab.block-034.sh](scripts-GitLab/GitLab.block-034.sh).
+
 ```bash
 sudo docker compose up -d gitlab
 ```
+
+Script file: [GitLab.block-035.sh](scripts-GitLab/GitLab.block-035.sh).
 
 ```bash
 sudo docker compose ps
@@ -372,6 +444,8 @@ sudo docker compose ps
 The first run is significantly longer than usual: GitLab creates configuration, keys, databases and performs migrations.
 
 Observe the launch:
+
+Script file: [GitLab.block-036.sh](scripts-GitLab/GitLab.block-036.sh).
 
 ```bash
 sudo docker compose logs -f gitlab
@@ -385,13 +459,19 @@ Do not restart the container cyclically while the original `gitlab-ctl reconfigu
 
 When the start is complete:
 
+Script file: [GitLab.block-037.sh](scripts-GitLab/GitLab.block-037.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-ctl status
 ```
 
+Script file: [GitLab.block-038.sh](scripts-GitLab/GitLab.block-038.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:env:info
 ```
+
+Script file: [GitLab.block-039.sh](scripts-GitLab/GitLab.block-039.sh).
 
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
@@ -401,11 +481,15 @@ sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
 
 ### 7.4. Check HTTP on the server
 
+Script file: [GitLab.block-040.sh](scripts-GitLab/GitLab.block-040.sh).
+
 ```bash
 curl --fail --show-error --location --output /dev/null \
   --write-out 'HTTP %{http_code}\n' \
   http://192.168.100.220:8929/users/sign_in
 ```
+
+Script file: [GitLab.block-041.sh](scripts-GitLab/GitLab.block-041.sh).
 
 ```bash
 
@@ -416,9 +500,13 @@ Expected `HTTP 200` response `GitLab OK`.
 
 If GitLab is still running, wait and see:
 
+Script file: [GitLab.block-042.sh](scripts-GitLab/GitLab.block-042.sh).
+
 ```bash
 sudo docker compose logs --tail=200 gitlab
 ```
+
+Script file: [GitLab.block-043.sh](scripts-GitLab/GitLab.block-043.sh).
 
 ```bash
 sudo docker compose exec gitlab gitlab-ctl status
@@ -428,23 +516,33 @@ sudo docker compose exec gitlab gitlab-ctl status
 
 Identify the active firewalld zone:
 
+Script file: [GitLab.block-044.sh](scripts-GitLab/GitLab.block-044.sh).
+
 ```bash
 sudo firewall-cmd --get-active-zones
 ```
 
 The current server configuration is expected `FedoraWorkstation`. Check it before use, and then open the ports:
 
+Script file: [GitLab.block-045.sh](scripts-GitLab/GitLab.block-045.sh).
+
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=8929/tcp
 ```
+
+Script file: [GitLab.block-046.sh](scripts-GitLab/GitLab.block-046.sh).
 
 ```bash
 sudo firewall-cmd --permanent --zone=FedoraWorkstation --add-port=2424/tcp
 ```
 
+Script file: [GitLab.block-047.sh](scripts-GitLab/GitLab.block-047.sh).
+
 ```bash
 sudo firewall-cmd --reload
 ```
+
+Script file: [GitLab.block-048.sh](scripts-GitLab/GitLab.block-048.sh).
 
 ```bash
 sudo firewall-cmd --zone=FedoraWorkstation --list-ports
@@ -454,9 +552,13 @@ If the LAN interface belongs to another zone, replace `FedoraWorkstation` Do not
 
 From a working Windows computer:
 
+Script file: [GitLab.block-049.ps1](scripts-GitLab/GitLab.block-049.ps1).
+
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 8929
 ```
+
+Script file: [GitLab.block-050.ps1](scripts-GitLab/GitLab.block-050.ps1).
 
 ```powershell
 Test-NetConnection 192.168.100.220 -Port 2424
@@ -473,6 +575,8 @@ TcpTestSucceeded : True
 ### 9.1. Get an initial root password
 
 On the server:
+
+Script file: [GitLab.block-051.sh](scripts-GitLab/GitLab.block-051.sh).
 
 ```bash
 sudo docker compose -f /srv/gitlab/compose.yaml exec gitlab \
@@ -529,6 +633,8 @@ As long as SMTP is not configured, password recovery and email notifications wil
 
 In PowerShell on your work computer:
 
+Script file: [GitLab.block-052.ps1](scripts-GitLab/GitLab.block-052.ps1).
+
 ```powershell
 ssh-keygen -t ed25519 -C "gitlab-home" -f "$HOME\.ssh\id_ed25519_gitlab_home"
 ```
@@ -536,6 +642,8 @@ ssh-keygen -t ed25519 -C "gitlab-home" -f "$HOME\.ssh\id_ed25519_gitlab_home"
 Enter passphrase and save it to the password manager.
 
 Show the public part:
+
+Script file: [GitLab.block-053.ps1](scripts-GitLab/GitLab.block-053.ps1).
 
 ```powershell
 Get-Content "$HOME\.ssh\id_ed25519_gitlab_home.pub"
@@ -565,6 +673,8 @@ User Conditions Important: Administrative Connection `engineer@192.168.100.220:2
 
 ### 10.3. Check SSH
 
+Script file: [GitLab.block-054.ps1](scripts-GitLab/GitLab.block-054.ps1).
+
 ```powershell
 ssh -T -p 2424 git@192.168.100.220
 ```
@@ -577,37 +687,55 @@ Create an empty private project in GitLab, for example `gitlab-smoke-test`, with
 
 At PowerShell:
 
+Script file: [GitLab.block-055.ps1](scripts-GitLab/GitLab.block-055.ps1).
+
 ```powershell
 $smokePath = Join-Path $env:TEMP 'gitlab-smoke-test'
 ```
+
+Script file: [GitLab.block-056.ps1](scripts-GitLab/GitLab.block-056.ps1).
 
 ```powershell
 New-Item -ItemType Directory -Path $smokePath
 ```
 
+Script file: [GitLab.block-057.ps1](scripts-GitLab/GitLab.block-057.ps1).
+
 ```powershell
 Set-Location $smokePath
 ```
+
+Script file: [GitLab.block-058.ps1](scripts-GitLab/GitLab.block-058.ps1).
 
 ```powershell
 git init -b main
 ```
 
+Script file: [GitLab.block-059.ps1](scripts-GitLab/GitLab.block-059.ps1).
+
 ```powershell
 Set-Content -Path README.md -Value '# GitLab smoke test'
 ```
+
+Script file: [GitLab.block-060.ps1](scripts-GitLab/GitLab.block-060.ps1).
 
 ```powershell
 git add README.md
 ```
 
+Script file: [GitLab.block-061.ps1](scripts-GitLab/GitLab.block-061.ps1).
+
 ```powershell
 git commit -m "Initial smoke test"
 ```
 
+Script file: [GitLab.block-062.ps1](scripts-GitLab/GitLab.block-062.ps1).
+
 ```powershell
 git remote add origin ssh://git@192.168.100.220:2424/OWNER/gitlab-smoke-test.git
 ```
+
+Script file: [GitLab.block-063.ps1](scripts-GitLab/GitLab.block-063.ps1).
 
 ```powershell
 git push -u origin main
@@ -615,17 +743,25 @@ git push -u origin main
 
 Replace `OWNER` Remove the local directory and check the reverse cloning to the new directory:
 
+Script file: [GitLab.block-064.ps1](scripts-GitLab/GitLab.block-064.ps1).
+
 ```powershell
 Set-Location $env:TEMP
 ```
+
+Script file: [GitLab.block-065.ps1](scripts-GitLab/GitLab.block-065.ps1).
 
 ```powershell
 Remove-Item -Recurse -Force $smokePath
 ```
 
+Script file: [GitLab.block-066.ps1](scripts-GitLab/GitLab.block-066.ps1).
+
 ```powershell
 git clone ssh://git@192.168.100.220:2424/OWNER/gitlab-smoke-test.git gitlab-smoke-test-clone
 ```
+
+Script file: [GitLab.block-067.ps1](scripts-GitLab/GitLab.block-067.ps1).
 
 ```powershell
 Get-Content (Join-Path $env:TEMP 'gitlab-smoke-test-clone\README.md')
@@ -639,9 +775,13 @@ GitLab application backup and backup configurations are different parts. You nee
 
 ### 12.1. Create an application backup
 
+Script file: [GitLab.block-068.sh](scripts-GitLab/GitLab.block-068.sh).
+
 ```bash
 sudo docker exec -t gitlab gitlab-backup create
 ```
+
+Script file: [GitLab.block-069.sh](scripts-GitLab/GitLab.block-069.sh).
 
 ```bash
 sudo find /srv/gitlab/data/backups -maxdepth 1 -type f -printf '%TY-%Tm-%Td %TH:%TM %s %p\n'
@@ -651,12 +791,16 @@ The archive contains databases, repositories and uploaded GitLab data, but does 
 
 ### 12.2. Create backup configurations and secrets
 
+Script file: [GitLab.block-070.sh](scripts-GitLab/GitLab.block-070.sh).
+
 ```bash
 sudo tar --xattrs --selinux \
   -C /srv/gitlab \
   -czf "/srv/gitlab/config-backups/gitlab-config-$(date +%F-%H%M%S).tar.gz" \
   config compose.yaml .env
 ```
+
+Script file: [GitLab.block-071.sh](scripts-GitLab/GitLab.block-071.sh).
 
 ```bash
 
@@ -682,23 +826,33 @@ Do not consider the backup verified until at least once the test restore is perf
 
 After the agreed reboot of the server:
 
+Script file: [GitLab.block-072.sh](scripts-GitLab/GitLab.block-072.sh).
+
 ```bash
 sudo reboot
 ```
 
 Reconnect and check:
 
+Script file: [GitLab.block-073.sh](scripts-GitLab/GitLab.block-073.sh).
+
 ```bash
 sudo systemctl is-active docker
 ```
+
+Script file: [GitLab.block-074.sh](scripts-GitLab/GitLab.block-074.sh).
 
 ```bash
 cd /srv/gitlab && sudo docker compose ps
 ```
 
+Script file: [GitLab.block-075.sh](scripts-GitLab/GitLab.block-075.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-ctl status
 ```
+
+Script file: [GitLab.block-076.sh](scripts-GitLab/GitLab.block-076.sh).
 
 ```bash
 curl --fail --show-error http://192.168.100.220:8929/health_check
@@ -710,13 +864,19 @@ Then check the web entry and `git fetch` from a working computer.
 
 Condition of the container:
 
+Script file: [GitLab.block-077.sh](scripts-GitLab/GitLab.block-077.sh).
+
 ```bash
 cd /srv/gitlab
 ```
 
+Script file: [GitLab.block-078.sh](scripts-GitLab/GitLab.block-078.sh).
+
 ```bash
 sudo docker compose ps
 ```
+
+Script file: [GitLab.block-079.sh](scripts-GitLab/GitLab.block-079.sh).
 
 ```bash
 sudo docker compose logs --tail=200 gitlab
@@ -724,11 +884,15 @@ sudo docker compose logs --tail=200 gitlab
 
 Status of GitLab processes:
 
+Script file: [GitLab.block-080.sh](scripts-GitLab/GitLab.block-080.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-ctl status
 ```
 
 Version:
+
+Script file: [GitLab.block-081.sh](scripts-GitLab/GitLab.block-081.sh).
 
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:env:info
@@ -736,19 +900,27 @@ sudo docker compose exec gitlab gitlab-rake gitlab:env:info
 
 Check of the application:
 
+Script file: [GitLab.block-082.sh](scripts-GitLab/GitLab.block-082.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
 ```
 
 Load and seat:
 
+Script file: [GitLab.block-083.sh](scripts-GitLab/GitLab.block-083.sh).
+
 ```bash
 sudo docker stats --no-stream gitlab
 ```
 
+Script file: [GitLab.block-084.sh](scripts-GitLab/GitLab.block-084.sh).
+
 ```bash
 sudo du -sh /srv/gitlab/config /srv/gitlab/logs /srv/gitlab/data
 ```
+
+Script file: [GitLab.block-085.sh](scripts-GitLab/GitLab.block-085.sh).
 
 ```bash
 df -h /srv
@@ -756,9 +928,13 @@ df -h /srv
 
 Restart only GitLab:
 
+Script file: [GitLab.block-086.sh](scripts-GitLab/GitLab.block-086.sh).
+
 ```bash
 cd /srv/gitlab
 ```
+
+Script file: [GitLab.block-087.sh](scripts-GitLab/GitLab.block-087.sh).
 
 ```bash
 sudo docker compose restart gitlab
@@ -781,6 +957,8 @@ Before the update:
 
 Current version:
 
+Script file: [GitLab.block-088.sh](scripts-GitLab/GitLab.block-088.sh).
+
 ```bash
 sudo docker compose -f /srv/gitlab/compose.yaml exec gitlab \
   gitlab-rake gitlab:env:info
@@ -788,21 +966,31 @@ sudo docker compose -f /srv/gitlab/compose.yaml exec gitlab \
 
 After selecting the acceptable next version, change `GITLAB_IMAGE` into `/srv/gitlab/.env`, then:
 
+Script file: [GitLab.block-089.sh](scripts-GitLab/GitLab.block-089.sh).
+
 ```bash
 cd /srv/gitlab
 ```
+
+Script file: [GitLab.block-090.sh](scripts-GitLab/GitLab.block-090.sh).
 
 ```bash
 sudo docker compose config --quiet
 ```
 
+Script file: [GitLab.block-091.sh](scripts-GitLab/GitLab.block-091.sh).
+
 ```bash
 sudo docker compose pull gitlab
 ```
 
+Script file: [GitLab.block-092.sh](scripts-GitLab/GitLab.block-092.sh).
+
 ```bash
 sudo docker compose up -d gitlab
 ```
+
+Script file: [GitLab.block-093.sh](scripts-GitLab/GitLab.block-093.sh).
 
 ```bash
 sudo docker compose logs -f gitlab
@@ -810,13 +998,19 @@ sudo docker compose logs -f gitlab
 
 After launch:
 
+Script file: [GitLab.block-094.sh](scripts-GitLab/GitLab.block-094.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:check SANITIZE=true
 ```
 
+Script file: [GitLab.block-095.sh](scripts-GitLab/GitLab.block-095.sh).
+
 ```bash
 sudo docker compose exec gitlab gitlab-rake gitlab:background_migrations:status
 ```
+
+Script file: [GitLab.block-096.sh](scripts-GitLab/GitLab.block-096.sh).
 
 ```bash
 curl --fail --show-error http://192.168.100.220:8929/health_check

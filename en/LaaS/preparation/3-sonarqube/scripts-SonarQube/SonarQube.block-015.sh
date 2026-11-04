@@ -1,0 +1,6 @@
+# Source: SonarQube.md
+# Section: ## 5. Prepare Linux for built-in Elasticsearch
+# Block: 15. Read the surrounding instructions before running.
+# Run only this step in the documented shell, user account and working directory.
+# Earlier steps may define variables required here; this is not a standalone installer.
+sysctl vm.max_map_count
