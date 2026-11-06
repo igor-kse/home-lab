@@ -33,6 +33,24 @@ wsl -d homeLab -u root -- nano /etc/homelab-launcher/registry.json
 
 In nano, press `Ctrl+O`, then Enter to save, and `Ctrl+X` to exit. If nano is unavailable, use another Linux editor as root. Do not replace the entire JSON file with the example: that could erase your paths and Plane workspace list. Store tokens in restricted runner files, not in the registry.
 
+## Tab completion and listing /builds as engineer
+
+Shell completion needs directory read (`r`) and traversal (`x`) permissions. Earlier instructions granted engineer only `--x` on `/builds`: `cd /builds/workspace` worked, but `ls /builds` and completing entries inside `/builds` could fail. Grant engineer `r-x`, without write access to `/builds`. The `/builds/workspace` directory should be owned by engineer with read, write and traversal access.
+
+For an existing installation, finish active launcher sessions and run in Windows PowerShell:
+
+Script file: [enable-engineer-listing.ps1](scripts-first-run/enable-engineer-listing.ps1).
+
+```powershell
+wsl -d homeLab -u root -- setfacl -m u:engineer:r-x /builds
+```
+
+This changes only engineer's named ACL; root still owns `/builds`. Do not use `chmod 755`, recursive chmod/chown or permissions for everyone to fix completion. The launcher manages agent's ACL separately and preserves engineer's access.
+
+As engineer, run `ls /builds`, then type `cd /builds/wo` and press Tab: it should complete to `/builds/workspace/`. Entering workspace and listing it should also work. No new shell session is needed.
+
+If access still fails, run `wsl -d homeLab -u root -- getfacl -p /builds /builds/workspace` from PowerShell. Expect `user:engineer:r-x` on `/builds` without an effective ACL mask restriction, and engineer ownership with `rwx` on workspace. Completing `/bu` to `/builds` instead needs read access to the parent `/`; diagnose that separately without blindly changing system directory permissions.
+
 ## Installation and updates
 
 You need **PowerShell 7 on Windows** and **Python 3.11+ inside WSL**. Windows PowerShell 5.1 is not supported. From the package directory:

@@ -185,12 +185,14 @@ adduser --disabled-password --gecos "" agent
 chmod 700 /home/agent
 chmod 700 /home/engineer
 install -d -o root -g root -m 0700 /builds
-setfacl -m u:engineer:--x /builds
+setfacl -m u:engineer:r-x /builds
 install -d -o engineer -g engineer -m 0700 /builds/workspace
 install -d -o root -g root -m 0700 /var/lib/homelab-launcher
 id engineer
 id agent
 ```
+
+Engineer needs directory listing and traversal (`r-x`) on `/builds` for `ls` and Tab completion when entering `/builds/workspace`. If the environment already uses the old `--x` ACL, do not recreate users or directories: apply the [targeted fix for an existing installation](launcher/first-run.md#tab-completion-and-listing-builds-as-engineer). Agent access is managed separately.
 
 Neither user has sudo; agent must also stay out of docker/lxd/disk and other privileged groups. If engineer has additional ACLs, inspect them with getfacl: chmod alone is not a complete permission audit. Do not run chown -R /home/engineer agent or grant agent traversal access to engineer's home.
 

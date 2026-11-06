@@ -33,6 +33,24 @@ wsl -d homeLab -u root -- nano /etc/homelab-launcher/registry.json
 
 В nano: `Ctrl+O`, Enter — сохранить, `Ctrl+X` — выйти. Если nano отсутствует, использовать другой Linux-редактор от root. Не заменять весь JSON примером: так можно потерять свои пути и список Plane. Токены хранить в закрытых файлах runner, не в registry.
 
+## Tab и просмотр /builds от engineer
+
+Для автодополнения оболочке нужны права читать имена (`r`) и проходить через каталог (`x`). В прежней инструкции engineer получал на `/builds` только `--x`: прямой переход `cd /builds/workspace` работал, но `ls /builds` и Tab при дополнении пути внутри `/builds` могли выдавать отказ. Правильный ACL для engineer здесь — `r-x`, без записи в корневой каталог проектов. `/builds/workspace` принадлежит engineer и должен разрешать ему чтение, запись и проход.
+
+Для уже настроенной среды завершите активные сессии launcher и выполните в Windows PowerShell:
+
+Файл скрипта: [enable-engineer-listing.ps1](scripts-first-run/enable-engineer-listing.ps1).
+
+```powershell
+wsl -d homeLab -u root -- setfacl -m u:engineer:r-x /builds
+```
+
+Это точечное изменение ACL engineer; владельцем `/builds` остаётся root. Не применяйте `chmod 755`, рекурсивные chmod/chown или права для всех пользователей ради Tab. Launcher управляет записью ACL для agent отдельно и сохраняет права engineer.
+
+В терминале engineer проверьте `ls /builds`, затем наберите `cd /builds/wo` и нажмите Tab: ожидается дополнение до `/builds/workspace/`. Также должны работать `cd /builds/workspace` и `ls`. Повторный вход в shell для применения ACL не требуется.
+
+Если всё ещё получаете отказ, выполните из PowerShell `wsl -d homeLab -u root -- getfacl -p /builds /builds/workspace`. Для `/builds` ожидается `user:engineer:r-x` без урезания effective-прав ACL mask. Для workspace проверьте владельца engineer и его `rwx`. Если Tab не дополняет уже `/bu` до `/builds`, чтение требуется родительскому `/`; диагностируйте отдельно, не меняйте права системных каталогов вслепую.
+
 ## Установка и обновление
 
 Нужен **PowerShell 7 в Windows**, а Python 3.11+ — **внутри WSL**. Windows PowerShell 5.1 не подходит. В каталоге пакета:

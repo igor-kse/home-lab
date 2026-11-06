@@ -7,7 +7,7 @@ adduser --disabled-password --gecos "" agent
 chmod 700 /home/agent
 chmod 700 /home/engineer
 install -d -o root -g root -m 0700 /builds
-setfacl -m u:engineer:--x /builds
+setfacl -m u:engineer:r-x /builds
 install -d -o engineer -g engineer -m 0700 /builds/workspace
 install -d -o root -g root -m 0700 /var/lib/homelab-launcher
 id engineer

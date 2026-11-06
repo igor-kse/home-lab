@@ -185,12 +185,14 @@ adduser --disabled-password --gecos "" agent
 chmod 700 /home/agent
 chmod 700 /home/engineer
 install -d -o root -g root -m 0700 /builds
-setfacl -m u:engineer:--x /builds
+setfacl -m u:engineer:r-x /builds
 install -d -o engineer -g engineer -m 0700 /builds/workspace
 install -d -o root -g root -m 0700 /var/lib/homelab-launcher
 id engineer
 id agent
 ```
+
+Engineer получает на `/builds` чтение списка и проход (`r-x`): это нужно для `ls` и автодополнения Tab при переходе в `/builds/workspace`. Если среда уже настроена со старым ACL `--x`, не повторяйте создание пользователей и каталогов: примените [точечное исправление для существующей среды](launcher/first-run.md#tab-и-просмотр-builds-от-engineer). Ограничения доступа agent настраиваются отдельно.
 
 Оба без sudo; agent также без docker/lxd/disk и других привилегированных групп. Если у engineer остались дополнительные ACL, проверить getfacl: один chmod не является полноценным аудитом всех прав. Не делать chown -R /home/engineer agent и не давать агенту traversal к home engineer.
 
