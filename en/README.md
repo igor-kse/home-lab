@@ -8,6 +8,9 @@ For agent setup, start with [Your first homeLab session](PC/launcher/first-run.m
 
 ## Workstation and WSL
 
+- [SSH access to WSL as engineer](PC/WSL-SSH-Setup.md)
+- [VS Code for WSL over Remote SSH](PC/VSCode-WSL-Setup.md)
+
 - [GitLab SSH: Linux / WSL](PC/GitLab-SSH-Linux.md)
 - [GitLab SSH: Windows](PC/GitLab-SSH-Windows.md)
 - [Your first homeLab session: what to configure and why](PC/launcher/first-run.md)

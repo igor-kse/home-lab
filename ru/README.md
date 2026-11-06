@@ -8,6 +8,9 @@
 
 ## Рабочая станция и WSL
 
+- [SSH-доступ к WSL под engineer](PC/WSL-SSH-Setup.md)
+- [VS Code для WSL через Remote SSH](PC/VSCode-WSL-Setup.md)
+
 - [GitLab SSH: Linux / WSL](PC/GitLab-SSH-Linux.md)
 - [GitLab SSH: Windows](PC/GitLab-SSH-Windows.md)
 - [Первый запуск homeLab: что настроить и почему](PC/launcher/first-run.md)
