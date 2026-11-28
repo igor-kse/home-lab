@@ -1,5 +1,7 @@
 # Interactive homeLab launcher
 
+> **Plane MCP setup for agent.** If `/mcp` shows `plane: failed` and the runner is missing, exit the current session and complete sections 3–9 of the [Plane MCP guide](../../LaaS/preparation/5-task-tracking/Plane-MCP.md). It installs uv and the runner in homeLab as agent. Registry does not install MCP. Check `/mcp` inside the session: a separate `codex mcp list` does not inherit its `-c` arguments.
+
 > PowerShell/Bash blocks below are also saved in the `scripts-README` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
 
 `startAgent.ps1` replaces the legacy launcher. Requirements: PowerShell 7, Linux Python 3.11+, and ext4 with POSIX ACLs. Install the Linux helper separately. The script does not migrate WSL or create users automatically.

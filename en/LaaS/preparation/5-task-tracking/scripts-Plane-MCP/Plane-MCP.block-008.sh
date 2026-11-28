@@ -1,6 +1,8 @@
 # Source: Plane-MCP.md
-# Section: ## 6. Install uv inside the WSL
-# Block: 8. Read the surrounding instructions before running.
-# Run only this step in the documented shell, user account and working directory.
-# Earlier steps may define variables required here; this is not a standalone installer.
-curl -fLsS https://astral.sh/uv/install.sh -o /tmp/install-uv.sh
+# Individual documented step; use the specified shell/user and preserve variables between steps.
+umask 077
+mkdir -p /home/agent/.config/agent-mcp/plane
+chmod 700 /home/agent/.config/agent-mcp /home/agent/.config/agent-mcp/plane
+touch /home/agent/.config/agent-mcp/plane/env
+chmod 600 /home/agent/.config/agent-mcp/plane/env
+nano /home/agent/.config/agent-mcp/plane/env

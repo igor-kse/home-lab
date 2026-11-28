@@ -1,6 +1,3 @@
 # Source: Plane-MCP.md
-# Section: ## 5. Войти в WSL и проверить Plane
-# Block: 3. Read the surrounding instructions before running.
-# Run only this step in the documented shell, user account and working directory.
-# Earlier steps may define variables required here; this is not a standalone installer.
-curl --fail-with-body --connect-timeout 5 http://192.168.100.220:3001
+# Individual documented step; use the specified shell/user and preserve variables between steps.
+curl --noproxy '*' --silent --show-error --output /dev/null --write-out 'HTTP %{http_code}\n' --connect-timeout 5 --max-time 15 http://192.168.100.220:3001

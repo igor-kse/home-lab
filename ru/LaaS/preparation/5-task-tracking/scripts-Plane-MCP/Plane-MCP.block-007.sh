@@ -1,6 +1,3 @@
 # Source: Plane-MCP.md
-# Section: ## 5. Войти в WSL и проверить Plane
-# Block: 7. Read the surrounding instructions before running.
-# Run only this step in the documented shell, user account and working directory.
-# Earlier steps may define variables required here; this is not a standalone installer.
-curl --fail-with-body --header "x-api-key: $PLANE_API_KEY" "$PLANE_BASE_URL/api/v1/users/me/"
+# Individual documented step; use the specified shell/user and preserve variables between steps.
+/home/agent/.local/bin/uvx --python 3.12 --from plane-mcp-server==0.3.3 python -c 'from importlib.metadata import version; print("plane-mcp-server", version("plane-mcp-server"))'

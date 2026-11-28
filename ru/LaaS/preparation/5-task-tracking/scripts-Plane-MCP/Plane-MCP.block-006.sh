@@ -1,6 +1,8 @@
 # Source: Plane-MCP.md
-# Section: ## 5. Войти в WSL и проверить Plane
-# Block: 6. Read the surrounding instructions before running.
-# Run only this step in the documented shell, user account and working directory.
-# Earlier steps may define variables required here; this is not a standalone installer.
-read -rsp 'Plane Personal Access Token: ' PLANE_API_KEY; echo; export PLANE_API_KEY
+# Individual documented step; use the specified shell/user and preserve variables between steps.
+UV_INSTALL_DIR=/home/agent/.local/bin UV_NO_MODIFY_PATH=1 sh "$uv_install_dir/install.sh"
+rm -- "$uv_install_dir/install.sh"
+rmdir -- "$uv_install_dir"
+unset uv_install_dir
+/home/agent/.local/bin/uv --version
+/home/agent/.local/bin/uvx --version

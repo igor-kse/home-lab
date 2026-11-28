@@ -1,5 +1,7 @@
 # Your first homeLab session: what to configure and why
 
+> **Plane MCP setup for agent.** If `/mcp` shows `plane: failed` and the runner is missing, exit the current session and complete sections 3–9 of the [Plane MCP guide](../../LaaS/preparation/5-task-tracking/Plane-MCP.md). It installs uv and the runner in homeLab as agent. Registry does not install MCP. Check `/mcp` inside the session: a separate `codex mcp list` does not inherit its `-c` arguments.
+
 > PowerShell/Bash blocks below are also saved in the `scripts-first-run` folder beside this document, linked before each block. These are individual instruction steps, not a single installer: follow the order, conditions, user account and working directory, and replace values as directed. To preserve variables between steps, run PowerShell files with `. 'full\path\file.ps1'` and Bash files with `source '/full/path/file.sh'` in the same session of the appropriate shell. Commands such as `exit`, SSH connections and entering WSL retain their original behavior; run subsequent steps in the shell specified in the text. Configuration, command output and other blocks are not scripts. Archived documents remain archived.
 
 Updated on October 29, 2026, based on the migration from the legacy setup. This supplements the [migration guide](../WSL-migration-from-legacy.md) and [launcher README](README.md); it does not replace WSL preparation.

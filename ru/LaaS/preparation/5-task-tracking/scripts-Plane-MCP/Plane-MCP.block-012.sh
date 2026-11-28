@@ -1,6 +1,3 @@
 # Source: Plane-MCP.md
-# Section: ## 6. Установить uv внутри WSL
-# Block: 12. Read the surrounding instructions before running.
-# Run only this step in the documented shell, user account and working directory.
-# Earlier steps may define variables required here; this is not a standalone installer.
-export PATH="$HOME/.local/bin:$PATH"
+# Individual documented step; use the specified shell/user and preserve variables between steps.
+env -i HOME=/home/agent USER=agent LOGNAME=agent PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 PLANE_WORKSPACE_SLUG="$PLANE_WORKSPACE_SLUG" /home/agent/.config/agent-mcp/plane/run

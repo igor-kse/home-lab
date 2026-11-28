@@ -1,6 +1,6 @@
 # Source: Plane-MCP.md
-# Section: ## 5. Sign in to WSL and check out Plane
-# Block: 2. Read the surrounding instructions before running.
-# Run only this step in the documented shell, user account and working directory.
-# Earlier steps may define variables required here; this is not a standalone installer.
-whoami
+# Individual documented step; use the specified shell/user and preserve variables between steps.
+id -un
+printf '%s\n' "$HOME"
+command -v curl
+command -v python3
